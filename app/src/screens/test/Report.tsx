@@ -223,7 +223,7 @@ const Report: Screen = ({ params, query }) => {
         <Field label="Deposit" value={'$' + fix(res.cap, res.cap % 1 ? 2 : 0)} onCommit={(t) => { const v = Number(t.replace(/[$,\s]/g, '')); if (!(v > 0) || !isFinite(v)) return false; change({ cap: v }); return true; }} />
         <Field label="Leverage" value={String(+(res.lev ?? 1).toFixed(2)) + 'x'} hint="Every order is this many times the size the bot asks for. A loss that takes the whole deposit ends the test's trading."
           onCommit={(t) => { const v = Number(t.replace(/[x×\s]/gi, '')); if (!(v >= 1) || v > 100) return false; change({ lev: v }); return true; }} />
-        <Field label="Taker fee" value={String(+(res.fee * 100).toFixed(5)) + '%'} onCommit={(t) => { const v = Number(t.replace(/[%\s]/g, '')) / 100; if (!(v >= 0) || v > 0.05) return false; change({ fee: v }); return true; }} />
+        <Field label={res.market.venue === 'solana' ? 'Pool fee + slippage' : 'Taker fee'} value={String(+(res.fee * 100).toFixed(5)) + '%'} onCommit={(t) => { const v = Number(t.replace(/[%\s]/g, '')) / 100; if (!(v >= 0) || v > 0.05) return false; change({ fee: v }); return true; }} />
         {note ? <div role="alert" style={{ fontSize: 12, color: 'var(--dn)', lineHeight: 1.4 }}>{note.charAt(0).toUpperCase() + note.slice(1)}</div> : null}
       </div>
       <div style={{ padding: '12px 14px', borderTop: '1px solid var(--ln)', display: 'flex', flexDirection: 'column', gap: 11 }}>
@@ -332,7 +332,7 @@ const Report: Screen = ({ params, query }) => {
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.25fr) minmax(0,1fr)', gap: 8, minHeight: 0 }}>
       <Panel title="Where the money went" style={R}>
         <div style={{ padding: '9px 14px' }}>
-          {wf('Before costs', mo.gross, 'var(--low)')}{wf('Fees', -mo.fees, 'var(--dn)')}{wf('Funding', -mo.fund, mo.fund > 0 ? 'var(--dn)' : 'var(--up)')}{wf('Net', mo.net, tone(mo.net), true)}
+          {wf('Before costs', mo.gross, 'var(--low)')}{wf(res.market.venue === 'solana' ? 'Costs' : 'Fees', -mo.fees, 'var(--dn)')}{wf('Funding', -mo.fund, mo.fund > 0 ? 'var(--dn)' : 'var(--up)')}{wf('Net', mo.net, tone(mo.net), true)}
         </div>
       </Panel>
       <Panel tabs={['Long and short', 'Trades']} tab={tab} onTab={setTab} style={R} right={tab === 'Trades' ? <span style={{ color: 'var(--low)' }}>{r.trades.length ? 'Click one to replay it' : ''}</span> : null}>

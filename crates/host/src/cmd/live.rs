@@ -83,6 +83,7 @@ fn sub(m: &Mk) -> Result<Sub, Fail> {
         "binance" => Ok(Sub::Binance { symbol: m.symbol.clone() }),
         "okx" => tailtest_data::Okx::new().contract(&m.symbol).map(|contract| Sub::Okx { inst: m.symbol.clone(), contract }).map_err(Fail::from),
         v if v == super::import::VENUE => Err(bad("A market that came from a file has no order book.")),
+        "solana" => Err(bad("A Solana pool has no order book to record: its fills are priced from the pool's own candles.")),
         v => Err(bad(format!("there is no venue {v}"))),
     }
 }

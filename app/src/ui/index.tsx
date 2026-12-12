@@ -24,9 +24,13 @@ export function Mark({ s = 18, body = 'var(--ink)', fill }: { s?: number; body?:
 
 const HAVE = new Set(['AAPL', 'AMZN', 'ANT', 'AVAX', 'BNB', 'BRENTOIL', 'BTC', 'DOGE', 'ETH', 'GOOGL', 'HYPE', 'LINK', 'LIT', 'MON', 'MU', 'NVDA', 'SNDK', 'SOL', 'SOXL', 'XRP', 'ZEC']);
 /** The base coin of a venue's symbol: SOLUSDT, SOL-USD, SOL-USDT-SWAP, kPEPE, 1000PEPE -> SOL, SOL, SOL, PEPE, PEPE. */
-export function baseOf(symbol: string) { return symbol.replace(/-SWAP$/i, '').replace(/[-_/:]?(USDT|USDC|USD|PERP)$/i, '').replace(/^(1000000|1000|k)(?=[A-Z])/, '') || symbol; }
+export function baseOf(symbol: string) { return tidy(symbol).replace(/-(SOL|WSOL)$/i, '').replace(/-SWAP$/i, '').replace(/[-_/:]?(USDT|USDC|USD|PERP)$/i, '').replace(/^(1000000|1000|k)(?=[A-Z])/, '') || symbol; }
 /** A venue's symbol as it is printed in a narrow place: OKX ends every perpetual with -SWAP, which says nothing here. */
-export function tidy(symbol: string) { return symbol.replace(/-SWAP$/i, ''); }
+export function tidy(symbol: string) { return symbol.replace(/-SWAP$/i, '').replace(/-?[1-9A-HJ-NP-Za-km-z]{32,44}$/, '') || symbol; }
+/** CoinGecko's credit, shown wherever Solana DEX pool data is drawn (their attribution guide asks for it). */
+export function ByCoinGecko({ size = 12 }: { size?: number }) {
+  return <a href="https://www.coingecko.com/en/api?utm_source=tailtest&utm_medium=referral" target="_blank" rel="noreferrer" title="Solana pool prices and candles come from the CoinGecko API" style={{ color: 'var(--mid)', fontSize: size, textDecoration: 'none', whiteSpace: 'nowrap' }}>Data by <b style={{ fontWeight: 650, color: 'var(--ink)' }}>CoinGecko</b></a>;
+}
 /** A market's round logo. A coin with no picture gets its first letter. */
 export function Coin({ s, z = 16 }: { s: string; z?: number }) {
   const b = baseOf(s), round: Css = { width: z, height: z, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center' };

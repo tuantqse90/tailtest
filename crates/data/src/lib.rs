@@ -1,8 +1,8 @@
 //! Market data: venue clients, the local store, gaps.
 //!
-//! * [`Venue`]: one client per venue ([`Lighter`], [`Hyperliquid`], [`Binance`], [`Okx`]). Blocking calls, one request at a
+//! * [`Venue`]: one client per venue ([`CoinGecko`] for Solana DEX pools, [`Lighter`], [`Hyperliquid`], [`Binance`], [`Okx`]). Blocking calls, one request at a
 //!   time per venue, paced below what the venue allows. Every request carries `User-Agent: tailtest/0.1` and nothing
-//!   else that tells who is asking: no cookies, no key, no account.
+//!   else that tells who is asking: no cookies, no account. The one key is the CoinGecko key, sent only to CoinGecko.
 //! * [`Store`]: a folder of bars, funding and extra series. Nothing about the user is ever written in it.
 //! * [`download`] / [`fill_gaps`]: fetch what the store lacks, page by page, so a cancel or a crash keeps what arrived.
 //!
@@ -12,6 +12,7 @@
 
 mod archive;
 mod binance;
+mod coingecko;
 mod error;
 mod fetch;
 mod hyperliquid;
@@ -23,6 +24,7 @@ mod store;
 use serde::{Deserialize, Deserializer, Serialize};
 
 pub use binance::Binance;
+pub use coingecko::{access as coingecko_access, Access as CoinGeckoAccess, CoinGecko};
 pub use error::Error;
 pub use fetch::{download, fill_gaps, Progress, Summary};
 pub use hyperliquid::Hyperliquid;
@@ -136,6 +138,7 @@ pub trait Venue: Send + Sync {
 /// The client of one venue by its id.
 pub fn venue(id: &str) -> Option<Box<dyn Venue>> {
     match id {
+        "solana" => Some(Box::new(CoinGecko::new())),
         "lighter" => Some(Box::new(Lighter::new())),
         "hyperliquid" => Some(Box::new(Hyperliquid::new())),
         "binance" => Some(Box::new(Binance::new())),
@@ -146,12 +149,13 @@ pub fn venue(id: &str) -> Option<Box<dyn Venue>> {
 
 /// Every venue, in the order the app lists them.
 pub fn venues() -> Vec<Box<dyn Venue>> {
-    vec![Box::new(Lighter::new()), Box::new(Hyperliquid::new()), Box::new(Binance::new()), Box::new(Okx::new())]
+    vec![Box::new(CoinGecko::new()), Box::new(Lighter::new()), Box::new(Hyperliquid::new()), Box::new(Binance::new()), Box::new(Okx::new())]
 }
 
 /// The display name of a venue id (the id itself when it is not one of ours).
 pub(crate) fn venue_name(id: &str) -> &str {
     match id {
+        "solana" => "Solana DEX",
         "lighter" => "Lighter",
         "hyperliquid" => "Hyperliquid",
         "binance" => "Binance",
@@ -187,7 +191,7 @@ mod tests {
     #[test]
     fn venues_by_id() {
         let ids: Vec<&str> = venues().iter().map(|v| v.id()).collect();
-        assert_eq!(ids, ["lighter", "hyperliquid", "binance", "okx"]);
+        assert_eq!(ids, ["solana", "lighter", "hyperliquid", "binance", "okx"]);
         for id in ids {
             let v = venue(id).unwrap();
             assert_eq!(v.id(), id);

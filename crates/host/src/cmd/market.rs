@@ -42,6 +42,7 @@ pub fn call(h: &Arc<Host>, verb: &str, a: &Value) -> Res {
     match verb {
         "venues" => Ok(venues(h)),
         "list" => list(h, a),
+        "search" => search(h, a),
         "held" => Ok(json!(h.store.held())),
         "import" => super::import::import(h, a),
         "info" => { let k = h.key(a)?; Ok(json!(h.store.info(&k.venue, &k.symbol, &k.tf))) }
@@ -227,6 +228,28 @@ fn list_from(h: &Host, a: &Value, v: &dyn data::Venue) -> Res {
         "banned_until": data::banned_until(id), "markets": rows }))
 }
 
+/// Solana DEX pools whose name, token or address matches `q`, from CoinGecko, including pools that stopped trading
+/// (what keeps the dead tokens in a test). Pools found are added to the venue's kept list, so their names stay known.
+fn search(h: &Host, a: &Value) -> Res {
+    let id = str_of(a, "venue")?;
+    let q = str_of(a, "q")?;
+    if id != "solana" { return Err(bad("search is for Solana DEX pools")); }
+    let found = match data::banned_until(id) { Some(until_ms) => Err(data::Error::Banned { venue: id.into(), until_ms }), None => data::CoinGecko::new().search(q) };
+    let found = heard(h, id, found).map_err(fail_of)?;
+    if !found.is_empty() {
+        let mut kept = h.store.markets(id).map(|(_, m)| m).unwrap_or_default();
+        for m in &found { if !kept.iter().any(|k| k.symbol == m.symbol) { kept.push(m.clone()); } }
+        h.store.save_markets(id, &kept);
+    }
+    let held = h.store.held();
+    let rows: Vec<Value> = found.iter().map(|m| {
+        let mut o = json!(m);
+        o["held"] = json!(held.iter().filter(|x| x.venue == m.venue && x.symbol == m.symbol).map(|x| x.tf.clone()).collect::<Vec<_>>());
+        o
+    }).collect();
+    Ok(json!({ "venue": id, "q": q, "markets": rows, "source": "CoinGecko", "plan": data::coingecko_access().plan() }))
+}
+
 /// Bars as columns. `last` keeps only the newest bars; `x` names extra series to send with them.
 fn bars(h: &Host, a: &Value) -> Res {
     let (k, d) = h.market(a)?;
@@ -275,6 +298,9 @@ fn pace(venue: &str) -> Pace {
         // other that is the pace (437 calls in 86 s through the Add data screen, from Asia, Dec 2026). A stretch of
         // funding is one call when it is recent, a list and two month files when it is old. Served from 25 Feb 2022
         // 16:00 UTC (`okx.rs` `SINCE`).
+        // CoinGecko onchain: 1000 candles a call; 0.15 s apart with a key (500 a minute), 2.1 s on the public API.
+        // No funding on a spot pool. Solana's DEX history starts with Raydium in 2021.
+        "solana" => Pace { page: 1000.0, gap: if data::coingecko_access().plan() == "pro" { 0.15 } else { 2.1 }, funding_gap: 0.0, funding_every: i64::MAX, opened: 1_614_556_800_000, weights: false, own: 0 }, // 1 Mar 2021
         "okx" => Pace { page: 300.0, gap: 0.2, funding_gap: 0.6, funding_every: 8 * HOUR, opened: 1_645_804_800_000, weights: false, own: 0 },
         _ => Pace { page: 1500.0, gap: 0.55, funding_gap: 1.2, funding_every: 8 * HOUR, opened: 1_567_900_800_000, weights: false, own: 0 },         // 8 Sep 2019
     }
@@ -766,7 +792,7 @@ fn gaps(h: &Host, a: &Value) -> Res {
     let open: Vec<&data::Gap> = info.gaps.iter().filter(|g| !is_empty(&known, g)).collect();
     let list: Vec<Value> = info.gaps.iter().take(GAPS_LISTED).map(|g| json!({ "from": g.from, "to": g.to, "end": g.to + step, "bars": g.bars, "empty": is_empty(&known, g) })).collect();
     let trouble = lock(&h.state::<Trouble>().0).get(&k.id()).map(|(f, t)| json!({ "code": f.code, "message": f.message, "detail": f.detail, "t": t }));
-    Ok(json!({ "market": k, "venue_name": venue_name(&k.venue), "name": names(h, &k.venue).get(&k.symbol).cloned().unwrap_or_else(|| k.symbol.clone()), "step": step,
+    Ok(json!({ "market": k, "venue_name": venue_name(&k.venue), "name": names(h, &k.venue).get(&k.symbol).cloned().unwrap_or_else(|| plain(&k.symbol)), "step": step,
         "bars": info.bars, "first": info.first, "last": info.last, "end": info.last + step, "count": info.gaps.len(), "open": open.len(), "missing": missing,
         "missing_open": open.iter().map(|g| g.bars).sum::<usize>(), "share": info.bars as f64 / (info.bars + missing).max(1) as f64, "gaps": list,
         "job": job_of(&live_jobs(h), &k), "error": trouble, "banned_until": data::banned_until(&k.venue) }))
@@ -775,6 +801,14 @@ fn gaps(h: &Host, a: &Value) -> Res {
 // ---- what is on this Mac ---------------------------------------------------------------------------------------
 
 /// The display names of a venue's markets, from the last list kept (`SOLUSDT` is `SOL`).
+/// A symbol as a name when the venue's list does not hold it: a Solana pool `WIF-SOL-<address>` is `WIF/SOL`.
+fn plain(symbol: &str) -> String {
+    match symbol.rsplit_once('-') {
+        Some((pair, addr)) if addr.len() >= 32 && addr.bytes().all(|b| b.is_ascii_alphanumeric()) => pair.replace('-', "/"),
+        _ => symbol.to_string(),
+    }
+}
+
 fn names(h: &Host, venue: &str) -> HashMap<String, String> {
     h.store.markets(venue).map(|(_, l)| l.into_iter().map(|m| (m.symbol, m.name)).collect()).unwrap_or_default()
 }
@@ -833,7 +867,7 @@ fn overview(h: &Host) -> Value {
     let (mut rows, mut sizes, mut first) = (Vec::new(), [0u64; 4], now);
     for (venue, symbol) in &markets {
         let names = name_of.entry(venue.clone()).or_insert_with(|| names(h, venue));
-        let base = json!({ "venue": venue, "venue_name": venue_name(venue), "symbol": symbol, "name": names.get(symbol).cloned().unwrap_or_else(|| symbol.clone()) });
+        let base = json!({ "venue": venue, "venue_name": venue_name(venue), "symbol": symbol, "name": names.get(symbol).cloned().unwrap_or_else(|| plain(symbol)) });
         let with = |more: Value| { let mut o = base.clone(); for (k, v) in more.as_object().into_iter().flatten() { o[k.as_str()] = v.clone(); } o };
         for x in held.iter().filter(|x| &x.venue == venue && &x.symbol == symbol) {
             let k = Key { venue: x.venue.clone(), symbol: x.symbol.clone(), tf: x.tf.clone() };
@@ -999,8 +1033,9 @@ mod tests {
         assert_eq!(l["markets"][0]["held"], json!(["1h"]));
         // the footer's dot
         let v = venues(&h);
-        assert_eq!((v[0]["id"].as_str(), v[0]["state"].as_str()), (Some("lighter"), Some("offline")));
-        assert!(v[0]["why"].as_str().unwrap().contains("not found"));
+        let v = v.as_array().unwrap().iter().find(|x| x["id"] == "lighter").unwrap();
+        assert_eq!(v["state"].as_str(), Some("offline"));
+        assert!(v["why"].as_str().unwrap().contains("not found"));
 
         // bringing the sample up to date fails as a job, and the Data screen still lists every bar that was there
         let last = h.store.info("lighter", "SOL", "1h").unwrap().last;
@@ -1011,7 +1046,7 @@ mod tests {
         let o = overview(&h);
         let row = &o["rows"][0];
         assert_eq!((row["kind"].as_str(), row["bars"].as_u64(), row["error"]["code"].as_str(), row["job"].is_null()), (Some("candles"), Some(9600), Some("offline"), true));
-        assert_eq!(o["venues"][0]["state"], "offline");
+        assert_eq!(o["venues"].as_array().unwrap().iter().find(|x| x["id"] == "lighter").unwrap()["state"], "offline");
         assert_eq!(gaps(&h, &sol()).unwrap()["error"]["code"], "offline");
 
         // the development switch does the same through the commands themselves
@@ -1025,7 +1060,7 @@ mod tests {
         note(&h, "lighter", "ok", String::new());
         let o = overview(&h);
         assert!(o["rows"][0]["error"].is_null(), "{}", o["rows"][0]["error"]);
-        assert_eq!(o["venues"][0]["state"], "ok");
+        assert_eq!(o["venues"].as_array().unwrap().iter().find(|x| x["id"] == "lighter").unwrap()["state"], "ok");
         done(&h);
     }
 

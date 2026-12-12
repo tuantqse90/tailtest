@@ -1,7 +1,8 @@
 //! The one way out to the network: a shared agent, a pace per venue, and the memory of a ban.
 //!
 //! Rules kept here for every venue:
-//! * `User-Agent: tailtest/0.1`, no cookies, no key, nothing about the machine or its user.
+//! * `User-Agent: tailtest/0.1`, no cookies, nothing about the machine or its user. The only key is CoinGecko's,
+//!   sent only to CoinGecko's own hosts (`coingecko::header_for`).
 //! * One request at a time per venue, with a least gap between two starts, across every client in the process.
 //! * A network error (or a 500 / 502 / 503 / 504) is tried again at most twice, after a pause. A 4xx never is.
 //! * When a venue says "too many", every later call is refused here, without touching the network, until the time
@@ -248,9 +249,11 @@ fn send(req: &Req) -> (Instant, Result<Reply, Error>) {
                 false
             }
         };
-        let sent = match req.body {
-            None => agent().get(req.url).call(),
-            Some(body) => agent().post(req.url).content_type("application/json").send(body),
+        let key = crate::coingecko::header_for(req.url);
+        let sent = match (req.body, key) {
+            (None, None) => agent().get(req.url).call(),
+            (None, Some((name, value))) => agent().get(req.url).header(name, value.as_str()).call(),
+            (Some(body), _) => agent().post(req.url).content_type("application/json").send(body),
         };
         let failure = match sent {
             Ok(mut res) => {

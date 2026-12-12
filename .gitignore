@@ -10,3 +10,4 @@ app/src-tauri/gen/
 app/src-tauri/resources/python/
 .DS_Store
 .env
+CLAUDE.md

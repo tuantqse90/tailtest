@@ -126,7 +126,7 @@ export default function Setup() {
                 <Opt key={r.symbol} on={on} disabled={here || busy} onClick={() => flip(r.symbol)} label={here ? `${r.name}, on this Mac` : r.name} style={{ ...TILE, height: 92 }}>
                   <Coin s={r.symbol} z={30} />
                   <span style={{ display: 'flex', width: '100%', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-                    <span style={{ fontSize: 18, fontWeight: 650, letterSpacing: '-.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
+                    <span style={{ fontSize: 18, fontWeight: 650, letterSpacing: '-.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name.split(' · ')[0]}</span>
                     {here ? <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 500, color: 'var(--mid)', whiteSpace: 'nowrap' }}><Icon n="check" s={13} c="var(--up)" w={2.2} />On this Mac</span>
                       : <span style={{ fontSize: 12.5, fontWeight: 500, whiteSpace: 'nowrap' }}>{r.price === null ? '' : price(r.price)}</span>}
                   </span>

@@ -1,41 +1,135 @@
 # Tailtest
 
-A desktop strategy tester in the MT5 mould, and an interface built on [Monte](https://github.com/monad-xyz/monte).
+**A strategy tester for the long tail of Solana: test a trading bot on real DEX pool history, dead pools included,
+with the pool fee and slippage charged on every trade.**
 
-Write a bot in Python, test it on past candles, check the same trades against a recorded order book to see how
-much of the profit survives a real fill, then run it on paper against live prices.
+Built for [Long Tail](https://superteam.fun/earn/hackathon/long-tail), the CoinGecko API x Superteam hackathon on
+Solana, Trading & Financial Markets track.
 
-**v1 is the Strategy Tester and paper trading. Nothing in the app can send an order.**
+![The Chart on the WIF / SOL pool on Raydium, candles from the CoinGecko API](docs/img/solana-chart.jpg)
 
-![The Chart: markets, candles with a bot's trades, the venue's live order book](docs/img/chart.jpg)
-
-**[Watch the tour](https://github.com/tuantqse90/tailtest/releases/tag/tour-2026-12-12)**: every screen in 8 minutes,
-no voice, captions in English or Vietnamese.
+Most backtests of Solana tokens are run on the tokens that are still alive. That is survivorship bias: the
+thousands of pools that pumped and died are not in the data, so a rule that "buys the breakout" looks better than
+it ever was. CoinGecko keeps those pools. Tailtest lets you search any Solana pool by name, token or address,
+including the ones that stopped trading, download its candles, and run a Python bot on them as a spot trade: long
+only, 1x, pool fee and slippage paid on both sides. The result is not meant to look good. It is meant to be right.
 
 ## Contents
 
+- [Try it in five minutes](#try-it-in-five-minutes)
+- [How CoinGecko API is used](#how-coingecko-api-is-used)
+- [How Solana is used](#how-solana-is-used)
+- [The numbers: what a test assumes](#the-numbers-what-a-test-assumes)
+- [Built during the hackathon](#built-during-the-hackathon)
 - [What it does](#what-it-does)
 - [Screens](#screens)
 - [A bot](#a-bot)
 - [Built on Monte](#built-on-monte)
 - [Architecture](#architecture)
-  - [The shape](#the-shape)
-  - [The parts](#the-parts)
-  - [One call, end to end](#one-call-end-to-end)
-  - [How a test runs](#how-a-test-runs)
-  - [The bar engine's contract](#the-bar-engines-contract)
-  - [How true fill works](#how-true-fill-works)
-  - [How paper works](#how-paper-works)
-  - [Market data](#market-data)
-  - [Live books and recordings](#live-books-and-recordings)
-  - [What is on disk](#what-is-on-disk)
-  - [Rules the code keeps](#rules-the-code-keeps)
 - [Tests](#tests)
 - [Build and run](#build-and-run)
 - [Repository layout](#repository-layout)
 - [Network and privacy](#network-and-privacy)
 - [Status and limits](#status-and-limits)
 - [Licence](#licence)
+
+| | |
+| --- | --- |
+| ![Search](docs/img/solana-search.jpg) | ![Report](docs/img/solana-report.jpg) |
+| Add data: every Solana pool CoinGecko knows, here the LIBRA pools of February 2025, most of them dead | The Report: MaCross on the LIBRA / SOL pool, 653 days, long only, 0.6% a side in costs |
+
+![37 starter bots run on one year of the WIF / SOL pool](docs/img/solana-bots.jpg)
+
+## Try it in five minutes
+
+Needs macOS or Linux, Rust 1.85 or later, [uv](https://docs.astral.sh/uv/), [Bun](https://bun.sh) and Node.
+
+```
+git clone https://github.com/tuantqse90/tailtest && cd tailtest
+cp .env.example .env                  # then put your CoinGecko API key in it (optional, see below)
+
+# the Python library that runs the bots
+uv venv .venv --python 3.13 && VIRTUAL_ENV=$PWD/.venv uvx maturin develop --release
+node golden/export.mjs                # reference figures the tests compare against
+
+# the app in a browser: the host over HTTP, and the screens
+cargo run -p tailtest-dev -- --root "$PWD/target/dev-root" --python "$PWD/.venv/bin/python" --port 4710
+cd app && bun install && bun run dev  # open http://127.0.0.1:5310
+```
+
+Then: **Data → Add data → Solana DEX**, type a token (`WIF`, `BONK`, `LIBRA`) or paste a pool address, pick a
+pool, a timeframe and how far back, **Download**. **Open the chart**, then **Test a bot here**: the 37 starter bots
+run on that pool and the Report opens on the one you pick. The desktop window is `cd app && bun run tauri dev`.
+
+**The key.** `COINGECKO_API_KEY` is read from the environment, else from `.env` in the app's data folder, else from
+`.env` in the folder the app was started in. `COINGECKO_PLAN=pro` (the default for a key) uses
+`pro-api.coingecko.com` with the whole history of a pool; `COINGECKO_PLAN=demo` uses the free Demo key. With no key
+the app still works on CoinGecko's public onchain API, slower, and only for the past 180 days. Never commit `.env`:
+it is in `.gitignore`.
+
+## How CoinGecko API is used
+
+CoinGecko is the only source of the Solana data, and every Solana figure in the app comes from it
+(`crates/data/src/coingecko.rs`):
+
+| Endpoint | What the app does with it |
+| --- | --- |
+| `GET /onchain/networks/solana/pools?sort=h24_volume_usd_desc` | The Solana DEX market list: 10 pages of the busiest pools, one pool per pair, at least $50k of liquidity |
+| `GET /onchain/search/pools?network=solana&query=` | The search box of Add data: a token name, a pair, a token address or a pool address, dead pools included |
+| `GET /onchain/networks/solana/pools/{address}` | When a pool was created, so a download starts at its first trade |
+| `GET /onchain/networks/solana/pools/{address}/ohlcv/{minute,hour,day}` | The candles: 1m, 5m, 15m, 1h, 4h, 1d, paged backward with `before_timestamp`, 1000 a call, back to the pool's first day |
+
+- Price is in USD, volume is turned from USD into coins at the close (every venue in the app stores coins).
+- An hour in which nobody traded has no candle at CoinGecko. The pool's price did not move in that hour, so the
+  app fills it with a flat bar at the last close and zero volume. Without that, a 140-bar average on a quiet pool
+  would span 140 trades instead of 140 hours, and a dying pool's year would look like a few weeks.
+- Calls are paced (0.15 s apart with a paid key, 2.1 s on the free ones), a "too many" is waited out, and a
+  download is stored page by page so a stop keeps what arrived.
+- **Attribution.** "Data by CoinGecko", linked to coingecko.com, is shown on the chart of every Solana pool and in
+  Add data whenever Solana DEX is picked, following CoinGecko's attribution guide.
+
+## How Solana is used
+
+Every market of the Solana DEX venue is a Solana pool: Raydium (AMM, CLMM, CPMM), Orca, Meteora (DLMM, DAMM),
+Pump.fun's PumpSwap and the rest CoinGecko indexes on network `solana`. The pool's on-chain address is part of the
+market's name in the app (`WIF-SOL-EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKkirfPm5eyMx`), so a test always says exactly
+which pool it ran on, and a pool can be found by pasting its address. The candles are the pool's on-chain swaps,
+aggregated by CoinGecko. The tester treats a pool as what it is on Solana: a spot AMM, where you can only sell what
+you hold.
+
+## The numbers: what a test assumes
+
+The track asks whether the numbers are right and the risk visible. These are the rules a Solana pool test keeps,
+and each one is shown on the screen:
+
+- **Spot, long only, 1x.** A pool has no short and no leverage. A bot that asks to go short closes its long (the
+  trade's reason reads `Sell`) and opens nothing; leverage is 1x whatever the setting says. The engine holds it
+  (`crates/core/src/engine.rs`, test `a_spot_market_never_shorts`).
+- **Costs on both sides: 0.30% pool fee + 0.30% slippage, assumed.** The Report shows the figure as "Pool fee +
+  slippage" next to the result and it can be changed there; "Where the money went" shows what the costs took. The
+  pool fee depends on the pool (0.25% on Raydium AMM, 0.01% to 1% on CLMM pools) and the slippage on your size against
+  the pool's depth, which CoinGecko gives today but not as it was then: raise it for a thin pool.
+- **Dead pools are in.** A pool that stopped trading is searched and tested like any other; its candles end flat at
+  the last price, which is what it would have paid. A starter bot's result on a pool includes the death.
+- **No profit is promised.** Every starter is a textbook rule and most lose after costs on memecoin pools. The card
+  says so. "Can you trust it" asks four questions of every result: profit on the days kept unseen while tuning,
+  better than holding the token, enough trades, and true fill (order-book check, not available on AMM pools).
+- **Funding is zero** on a pool, and shown as zero.
+- **Only closed bars are history.** No test trades the bar that is still forming.
+
+## Built during the hackathon
+
+Tailtest started from Truefill, a strategy tester for perpetuals built from 11 Dec 2026 in the hackathon window
+(the app, the Python library, the bar engine, true fill on Lighter, Hyperliquid, Binance and OKX). For Long Tail it
+became Tailtest, and the Solana lane was added on 13 Dec:
+
+- `crates/data/src/coingecko.rs`: the Solana DEX venue on the CoinGecko API (pools, search, candles, flat bars for
+  quiet hours, the three ways in: pro key, demo key, public).
+- Spot mode in the engine: long only, 1x, a short closes the long.
+- Pool fee + slippage as the cost of a Solana test, shown and editable on the Report.
+- Search any Solana pool from Add data, dead pools included; the pool's DEX on each tile.
+- "Data by CoinGecko" on the chart and in Add data.
+- A live test against the real API (`cargo test -p tailtest-data --test live solana -- --ignored`).
 
 ## What it does
 
@@ -289,6 +383,7 @@ at the next bar's open. The trades that were not there the run before are the fi
 
 | Venue | Markets | Default taker fee | History from |
 | --- | --- | --- | --- |
+| Solana DEX (CoinGecko) | spot pools, long only | 0.30% pool fee + 0.30% slippage | the pool's first day (paid key), 180 days (no key) |
 | Lighter | perps | 0.028% | 17 Jan 2025 |
 | Hyperliquid | perps | 0.045% | 1 Jan 2023 |
 | Binance | USD-M futures | 0.05% | 8 Sep 2019 |
@@ -435,10 +530,12 @@ docs/img/     the pictures of this page
 
 ## Network and privacy
 
-- The app talks to the four venues' **public** market data endpoints (HTTPS for candles and funding, WebSocket for
+- Solana pools come from the CoinGecko API (`pro-api.coingecko.com` with a key, `api.geckoterminal.com` without).
+  The key is sent to CoinGecko's own hosts only and is never written anywhere by the app.
+- The app talks to the four perp venues' **public** market data endpoints (HTTPS for candles and funding, WebSocket for
   the live book), to OKX's public files for a past day's order book, and to Tailtest's archive for old Hyperliquid
   candles (`GET https://api.getchord.xyz/v1/hl/candles`, no key). Nothing else.
-- No account is needed and no key is ever asked for. An account, if you make one, is a name and a key kept in the
+- No account is needed, and the only key is CoinGecko's, which is optional. An account, if you make one, is a name and a key kept in the
   keychain of your Mac; nothing is sent anywhere.
 - No telemetry. Bots, tests, data and recordings stay in the app's folder, and "Export everything" hands you your
   bots, tests and journal as one zip.

@@ -217,7 +217,9 @@ impl Session {
     fn of(d: Data, meta: String) -> Session {
         let fund = d.x.get("f").cloned().unwrap_or_else(|| vec![0.0; d.n]);
         let n = d.n;
-        let cfg = Cfg::default();
+        // a Solana DEX pool is spot: long only, 1x (the dataset's header names its venue)
+        let spot = serde_json::from_str::<serde_json::Value>(&meta).ok().map(|m| m["venue"] == "solana" || m["meta"]["venue"] == "solana").unwrap_or(false);
+        let cfg = Cfg { spot, ..Cfg::default() };
         Session { d: Arc::new(d), fund: Arc::new(fund), cur: Arc::new(AtomicUsize::new(n)), cache: Mutex::new(HashMap::new()), votes: Mutex::new(HashMap::new()), queue: Mutex::new(Vec::new()),
             snap: Mutex::new(Snap { cash: cfg.cap, equity: cfg.cap, ..Default::default() }), cfg: Mutex::new(cfg), strict: Mutex::new(false), meta }
     }

@@ -6,7 +6,7 @@ import { useApp } from '../../app';
 import { bytes, dfull, dtime, parseDay, tfName } from '../../fmt';
 import { go, Params } from '../../router';
 import { Market, rpc, RpcError, useRpc } from '../../rpc';
-import { B2, Coin, Icon, Note, useDebounced } from '../../ui';
+import { B2, ByCoinGecko, Coin, Icon, Note, useDebounced } from '../../ui';
 import { DataBody } from './Data';
 import { about, Close, Item, itemText, Live, Meter, num, Opt, plural, Problem, Sheet, trouble, useDownload, Venue } from './kit';
 
@@ -45,7 +45,7 @@ const SHOWN = 12;
 function reachText(ms: number) { const d = ms / 86_400_000; return d < 10 ? `${+d.toFixed(1)} days` : d < 1000 ? `${Math.round(d)} days` : `${Math.round(d / 365)} years`; }
 /** What a venue's symbol adds to the coin's name: `USDT` of `SOLUSDT`. */
 /** What a venue's symbol says besides the coin: SOLUSDT -> USDT, SOL-USDT-SWAP -> USDT (every market here is a perpetual). */
-function rest(m: Listed) { const s = m.symbol.replace(/-SWAP$/i, ''); return s !== m.name && s.startsWith(m.name) ? s.slice(m.name.length).replace(/^[-_/:]/, '') : s !== m.name ? s : ''; }
+function rest(m: Listed) { if (m.venue === 'solana') return ''; const s = m.symbol.replace(/-SWAP$/i, ''); return s !== m.name && s.startsWith(m.name) ? s.slice(m.name.length).replace(/^[-_/:]/, '') : s !== m.name ? s : ''; }
 
 export default function Add({ query }: { params: Params; query: URLSearchParams }) {
   const { set, venues: vs, reload: reloadApp } = useApp();
@@ -59,6 +59,11 @@ export default function Add({ query }: { params: Params; query: URLSearchParams 
   const v = venues.find((x) => x.id === venue);
 
   const asked = useRpc<List>('market.list', { venue }, [venue]);
+  // Solana DEX: what is typed is also looked up at CoinGecko (name, token or pool address), dead pools included
+  const sq = useDebounced(q.trim(), 450);
+  const searched = useRpc<{ q: string; markets: Listed[] }>(venue === 'solana' && sq.length >= 2 ? 'market.search' : null, { venue, q: sq }, [venue, sq]);
+  const [seen, setSeen] = useState<Listed[]>([]);
+  useEffect(() => { const m = searched.data?.markets; if (m?.length) setSeen((s) => [...s, ...m.filter((x) => !s.some((y) => y.symbol === x.symbol))]); }, [searched.data]);
   const list = again && again.venue === venue ? again : asked.data && asked.data.venue === venue ? asked.data : null;
   // the days typed under "Dates": the last 30 until changed; the last day counts whole
   const [own, setOwn] = useState(() => { const today = Math.floor(Date.now() / DAY) * DAY; return { from: today - 30 * DAY, to: today }; });
@@ -92,8 +97,9 @@ export default function Add({ query }: { params: Params; query: URLSearchParams 
   const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
   const close = () => go('data');
 
-  const all = list?.markets || [], ql = q.trim().toLowerCase();
-  const shown = (ql ? all.filter((m) => m.symbol.toLowerCase().includes(ql) || m.name.toLowerCase().includes(ql)) : [...all.filter((m) => picked.includes(m.symbol)), ...all.filter((m) => !picked.includes(m.symbol))]).slice(0, SHOWN);
+  const top = list?.markets || [], all = venue === 'solana' ? [...top, ...seen.filter((x) => !top.some((y) => y.symbol === x.symbol))] : top, ql = q.trim().toLowerCase();
+  const hits = searched.data && searched.data.q === sq && sq.toLowerCase() === ql ? searched.data.markets.map((m) => m.symbol) : [];
+  const shown = (ql ? all.filter((m) => hits.includes(m.symbol) || m.symbol.toLowerCase().includes(ql) || m.name.toLowerCase().includes(ql)) : [...all.filter((m) => picked.includes(m.symbol)), ...all.filter((m) => !picked.includes(m.symbol))]).slice(0, SHOWN);
   const nameOf = (symbol: string) => all.find((m) => m.symbol === symbol)?.name || symbol;
   const ban = list?.banned_until || p?.banned_until || v?.banned_until || (dl.error?.code === 'banned' ? dl.error.detail && (dl.error.detail as any).until_ms : null) || null;
   const lost = !ban && list?.problem ? list.problem : null;
@@ -156,13 +162,13 @@ export default function Add({ query }: { params: Params; query: URLSearchParams 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '18px 18px 14px 24px' }}>
           <span style={{ fontSize: 28, fontWeight: 650, letterSpacing: '-.035em' }}>Add data</span>
           <div role="group" aria-label="Venue" style={{ display: 'flex', gap: 2, marginLeft: 8 }}>{venues.map((x) => <Opt key={x.id} on={x.id === venue} onClick={() => pickVenue(x.id)} off="none" fg="mid" style={{ height: 34 }}>{x.name}</Opt>)}</div>
-          <span style={{ flex: 1 }} /><Close />
+          <span style={{ flex: 1 }} />{venue === 'solana' ? <ByCoinGecko size={13} /> : null}<Close />
         </div>
         <div style={{ padding: '0 24px 16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 46, borderRadius: 11, background: 'var(--rai)', padding: '0 14px', color: 'var(--low)', marginBottom: 8 }}>
             <Icon n="search" s={17} />
-            <input autoFocus aria-label="Search markets" placeholder="Search markets" value={q} spellCheck={false} autoComplete="off" onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', color: 'var(--ink)', font: '500 16px/1 var(--font)' }} />
-            {list ? <span style={{ fontSize: 13 }}>{plural(all.length, 'market')}</span> : null}
+            <input autoFocus aria-label="Search markets" placeholder={venue === 'solana' ? 'Search any Solana pool: token, pair or address' : 'Search markets'} value={q} spellCheck={false} autoComplete="off" onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: 'transparent', color: 'var(--ink)', font: '500 16px/1 var(--font)' }} />
+            {list ? <span style={{ fontSize: 13 }}>{venue === 'solana' && searched.loading ? 'Asking CoinGecko' : plural(venue === 'solana' && ql ? shown.length : all.length, venue === 'solana' ? 'pool' : 'market')}</span> : null}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,minmax(0,1fr))', gridAutoRows: 88, gap: 8, height: 184 }}>
             {!list ? (asked.error ? (
@@ -170,10 +176,10 @@ export default function Add({ query }: { params: Params; query: URLSearchParams 
             ) : Array.from({ length: SHOWN }, (_, i) => <span key={i} style={{ borderRadius: 14, background: 'var(--rai)', opacity: 0.5 }} />)) : shown.length ? shown.map((m) => {
               const on = picked.includes(m.symbol), more = rest(m);
               return (
-                <Opt key={m.symbol} on={on} onc="yel" onClick={() => setPicked((s) => toggle(s, m.symbol))} title={`${m.symbol}, ${v?.name}`} style={tile}>
-                  <span style={{ display: 'flex', width: '100%', alignItems: 'flex-start', justifyContent: 'space-between' }}><Coin s={m.symbol} z={30} />{m.held.length ? <span title="On this Mac" style={{ fontSize: 12, fontWeight: 600, opacity: 0.75, whiteSpace: 'nowrap' }}>{m.held.map(tfName).join(' ')}</span> : null}</span>
+                <Opt key={m.symbol} on={on} onc="yel" onClick={() => setPicked((s) => toggle(s, m.symbol))} title={m.venue === 'solana' ? `${m.name}, pool ${m.symbol.split('-').pop()}${m.volume_24h ? `, $${Math.round(m.volume_24h).toLocaleString('en-US')} traded in 24 h` : ', no trade in 24 h'}` : `${m.symbol}, ${v?.name}`} style={tile}>
+                  <span style={{ display: 'flex', width: '100%', alignItems: 'flex-start', justifyContent: 'space-between' }}><Coin s={m.symbol} z={30} />{m.venue === 'solana' && !m.held.length ? <span style={{ fontSize: 12, fontWeight: 600, opacity: 0.75, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginLeft: 8 }}>{m.name.split(' · ')[1] || ''}</span> : null}{m.held.length ? <span title="On this Mac" style={{ fontSize: 12, fontWeight: 600, opacity: 0.75, whiteSpace: 'nowrap' }}>{m.held.map(tfName).join(' ')}</span> : null}</span>
                   <span style={{ display: 'flex', width: '100%', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 }}>
-                    <span style={{ fontSize: 18, fontWeight: 650, letterSpacing: '-.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</span>
+                    <span style={{ fontSize: 18, fontWeight: 650, letterSpacing: '-.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.venue === 'solana' ? m.name.split(' · ')[0] : m.name}</span>
                     {more ? <span style={{ fontSize: 12.5, fontWeight: 500, opacity: 0.75 }}>{more}</span> : null}
                   </span>
                 </Opt>

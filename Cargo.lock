@@ -3392,6 +3392,99 @@ dependencies = [
 ]
 
 [[package]]
+name = "tailtest-app"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tailtest-host",
+ "tauri",
+ "tauri-build",
+]
+
+[[package]]
+name = "tailtest-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "tailtest-data"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tailtest-core",
+ "ureq",
+]
+
+[[package]]
+name = "tailtest-dev"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tailtest-host",
+ "tiny_http",
+]
+
+[[package]]
+name = "tailtest-fill"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "monte-core",
+ "monte-engine",
+ "monte-execution",
+ "monte-feed",
+ "monte-simulator",
+ "serde",
+ "serde_json",
+ "tailtest-core",
+]
+
+[[package]]
+name = "tailtest-host"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "getrandom 0.3.4",
+ "keyring",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tailtest-core",
+ "tailtest-data",
+ "tailtest-fill",
+ "tailtest-live",
+]
+
+[[package]]
+name = "tailtest-live"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tailtest-core",
+ "tailtest-fill",
+ "tungstenite",
+ "webpki-roots",
+]
+
+[[package]]
+name = "tailtest-py"
+version = "0.1.0"
+dependencies = [
+ "pyo3",
+ "serde_json",
+ "tailtest-core",
+]
+
+[[package]]
 name = "tao"
 version = "0.38.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3931,99 +4024,6 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "tailtest-app"
-version = "0.1.0"
-dependencies = [
- "serde_json",
- "tauri",
- "tauri-build",
- "tailtest-host",
-]
-
-[[package]]
-name = "tailtest-core"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "tailtest-data"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "rustls",
- "serde",
- "serde_json",
- "tailtest-core",
- "ureq",
-]
-
-[[package]]
-name = "tailtest-dev"
-version = "0.1.0"
-dependencies = [
- "serde_json",
- "tiny_http",
- "tailtest-host",
-]
-
-[[package]]
-name = "tailtest-fill"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "monte-core",
- "monte-engine",
- "monte-execution",
- "monte-feed",
- "monte-simulator",
- "serde",
- "serde_json",
- "tailtest-core",
-]
-
-[[package]]
-name = "tailtest-host"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "getrandom 0.3.4",
- "keyring",
- "serde",
- "serde_json",
- "sha2",
- "tailtest-core",
- "tailtest-data",
- "tailtest-fill",
- "tailtest-live",
-]
-
-[[package]]
-name = "tailtest-live"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "rustls",
- "serde",
- "serde_json",
- "tailtest-core",
- "tailtest-fill",
- "tungstenite",
- "webpki-roots",
-]
-
-[[package]]
-name = "tailtest-py"
-version = "0.1.0"
-dependencies = [
- "pyo3",
- "serde_json",
- "tailtest-core",
 ]
 
 [[package]]

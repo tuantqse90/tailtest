@@ -80,7 +80,8 @@ impl Setup {
         // the unseen stretch is never more than half the range, and none at all on a range too short to split
         let split = if unseen == 0 || i1 - i0 < 40 { i1 } else { i1 - unseen.min((i1 - i0) / 2) };
         let fee = a["fee"].as_f64().or_else(|| set["fees"][&key.venue].as_f64()).unwrap_or(0.00028);
-        let lev = lev_of(a, &set)?;
+        // a Solana DEX pool is spot: no leverage (the engine also refuses shorts there, from the dataset's venue)
+        let lev = if key.venue == "solana" { 1.0 } else { lev_of(a, &set)? };
         Ok((Setup { path: path.display().to_string(), file, class: a["name"].as_str().map(String::from), key, params: if a["params"].is_object() { a["params"].clone() } else { json!({}) },
             cap: num_or(a, "cap", set["cash"].as_f64().unwrap_or(10_000.0)), fee, lev, funding: a["funding"].as_bool().unwrap_or(true), i0, i1, split, save: flag(a, "save") }, d))
     }
@@ -182,7 +183,7 @@ pub fn run(h: &Arc<Host>, (s, d): &(Setup, Arc<Data>), limit: Duration, cancel: 
     let fill = h.read::<Value>(&format!("fills/{}.json", s.file.trim_end_matches(".py"))).filter(|v| (v["params"] == s.params || v["params"] == r["params"]) && v["market"] == json!(s.key));
     let mut checks = vec![
         json!({ "key": "unseen", "label": "Profit on unseen days", "ok": un.map(|x| x > 0.0), "value": un }),
-        json!({ "key": "hold", "label": format!("Beats holding {}", s.key.symbol), "ok": net > hold_net, "value": hold_net }),
+        json!({ "key": "hold", "label": format!("Beats holding {}", if s.key.venue == "solana" { s.key.symbol.rsplitn(2, '-').nth(1).unwrap_or(&s.key.symbol).replace('-', "/") } else { s.key.symbol.clone() }), "ok": net > hold_net, "value": hold_net }),
         json!({ "key": "trades", "label": "Enough trades", "ok": n >= 30, "value": n }),
     ];
     checks.push(match &fill { Some(v) => json!({ "key": "fill", "label": "Keeps half at true fill", "ok": v["kept"].as_f64().map(|k| k >= 0.5), "value": v["kept"] }), None => json!({ "key": "fill", "label": "Keeps half at true fill", "ok": null, "value": null }) });

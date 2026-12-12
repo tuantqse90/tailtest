@@ -50,10 +50,13 @@ pub struct Cfg {
     pub lev: f64,
     /// Funding is charged. Off = holding a position costs nothing.
     pub funding: bool,
+    /// A spot market (a DEX pool): nothing can be sold that is not held. A short is never opened; asking for one
+    /// closes a long (why `Sell`), and leverage is 1x whatever was asked.
+    pub spot: bool,
 }
 
 impl Default for Cfg {
-    fn default() -> Self { Cfg { cap: 10_000.0, fee: 0.00028, peak0: 0.0, day: 24, lev: 1.0, funding: true } }
+    fn default() -> Self { Cfg { cap: 10_000.0, fee: 0.00028, peak0: 0.0, day: 24, lev: 1.0, funding: true, spot: false } }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -195,11 +198,16 @@ impl<'a> Sim<'a> {
             match a {
                 Act::Close { why } => { if self.pos != 0 { self.close(o, i, &why); } }
                 Act::Open { side, size, stop, take } => {
+                    if self.cfg.spot && side < 0 {
+                        if self.pos > 0 { self.close(o, i, "Sell"); }
+                        continue;
+                    }
                     if side == 0 || side == self.pos { continue; }
                     if self.pos != 0 { self.close(o, i, "Turn"); }
                     // a balance that is gone opens nothing
                     if !(self.cash > 0.0) { continue; }
-                    let notional = match size { Size::Usd(x) => x, Size::Share(s) => s * self.cash } * self.cfg.lev;
+                    let lev = if self.cfg.spot { 1.0 } else { self.cfg.lev };
+                    let notional = match size { Size::Usd(x) => x, Size::Share(s) => s * self.cash } * lev;
                     if !(notional > 0.0) || !(o > 0.0) { continue; }
                     self.pos = side;
                     self.ent = o;
@@ -319,6 +327,20 @@ mod tests {
     }
     fn open(side: i8, stop: Option<f64>, take: Option<f64>) -> Act { Act::Open { side, size: Size::Share(1.0), stop, take } }
     const FLAT: (f64, f64, f64, f64) = (100.0, 100.0, 100.0, 100.0);
+
+    #[test]
+    fn a_spot_market_never_shorts() {
+        let cfg = Cfg { fee: 0.0, lev: 3.0, spot: true, ..Cfg::default() };
+        // a short asked with nothing held opens nothing
+        let r = go(&[FLAT, FLAT, (100.0, 101.0, 99.0, 100.0), FLAT], 0.0, cfg, &[(1, open(-1, None, None))]);
+        assert_eq!(r.n, 0);
+        // a long, then a short asked: the long is sold, nothing short is opened; leverage stays 1x
+        let r = go(&[FLAT, FLAT, (100.0, 110.0, 100.0, 110.0), (110.0, 110.0, 110.0, 110.0), FLAT], 0.0, cfg, &[(1, open(1, None, None)), (3, open(-1, None, None))]);
+        assert_eq!(r.n, 1);
+        let t = &r.trades[0];
+        assert_eq!((t.side, t.why.as_str(), t.q), (1, "Sell", 100.0));
+        assert!((r.net - 1_000.0).abs() < 1e-9);
+    }
 
     #[test]
     fn leverage_multiplies_the_order() {

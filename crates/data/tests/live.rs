@@ -583,3 +583,48 @@ fn small_candles(v: &dyn Venue, symbol: &str, tf: &str, from: i64, to: i64) -> V
     v.candles(symbol, tf, from, to, &mut |bars: &[Bar]| { out.extend_from_slice(bars); true }).unwrap();
     out
 }
+
+/// Solana DEX pools through CoinGecko: the top pools, a search, 10 days of 1h of the WIF / SOL pool on Raydium, a
+/// cut and a refill. With a key (`COINGECKO_API_KEY`, also read from `.env`) it also reads 1d candles of 2024.
+#[test]
+#[ignore = "calls CoinGecko (about 12 requests)"]
+fn solana_pool_through_coingecko() {
+    use tailtest_data::CoinGecko;
+    const WIF: &str = "WIF-SOL-EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKkirfPm5eyMx";
+    let v = CoinGecko::new();
+    let store = live_store("solana");
+    let never = AtomicBool::new(false);
+    println!("CoinGecko plan: {}", tailtest_data::coingecko_access().plan());
+
+    let list = v.markets().unwrap_or_else(|e| panic!("pools: {e}"));
+    println!("{} top pools, first {} ({}) ${:.0} a day", list.len(), list[0].name, list[0].symbol, list[0].volume_24h);
+    assert!(list.len() >= 20 && list.iter().all(|m| m.venue == "solana" && m.funding.is_nan()));
+    let found = v.search("WIF").unwrap_or_else(|e| panic!("search: {e}"));
+    assert!(found.iter().any(|m| m.symbol.ends_with("EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKkirfPm5eyMx")), "the WIF pool is found by name");
+
+    let now = now_ms();
+    let (from, to) = (now - 10 * DAY, now);
+    let s = download(&store, &v, WIF, "1h", from, to, &mut |_| {}, &never).unwrap_or_else(|e| panic!("download: {e}"));
+    let bars = store.bars("solana", WIF, "1h").unwrap();
+    println!("WIF 1h: {} bars ({} new), first {} last {}, gaps {:?}", bars.len(), s.bars_new, s.first, s.last, s.gaps);
+    assert!(bars.len() >= 230 && bars.windows(2).all(|w| w[1].t - w[0].t == H), "one bar every hour, quiet hours flat");
+    assert!(bars.iter().all(|x| x.h >= x.o.max(x.c) - 1e-12 && x.l <= x.o.min(x.c) + 1e-12 && x.l > 0.0 && x.v >= 0.0), "candles make sense");
+    assert_eq!(s.funding_new, 0, "a spot pool pays no funding");
+
+    let cut_from = bars[100].t;
+    let before: Vec<Bar> = bars.iter().copied().filter(|x| x.t >= cut_from && x.t < cut_from + 30 * H).collect();
+    store.cut("solana", WIF, "1h", cut_from, cut_from + 29 * H).unwrap();
+    fill_gaps(&store, &v, WIF, "1h", &mut |_| {}, &never).unwrap_or_else(|e| panic!("fill_gaps: {e}"));
+    let after: Vec<Bar> = store.bars("solana", WIF, "1h").unwrap().into_iter().filter(|x| x.t >= cut_from && x.t < cut_from + 30 * H).collect();
+    assert_eq!(after.len(), before.len());
+    assert!(after.iter().zip(&before).all(|(a, b)| a.t == b.t && (a.c - b.c).abs() <= 1e-9 * b.c), "the same bars again");
+
+    if tailtest_data::coingecko_access().plan() != "public" {
+        // 2024: older than the public API's 180 days.
+        let (a, b) = (1_704_067_200_000, 1_735_603_200_000);
+        download(&store, &v, WIF, "1d", a, b, &mut |_| {}, &never).unwrap_or_else(|e| panic!("2024 download: {e}"));
+        let days = store.bars("solana", WIF, "1d").unwrap();
+        println!("WIF 1d in 2024: {} days, first {} close {}", days.len(), days[0].t, days[0].c);
+        assert!(days.len() >= 300, "{} days of 2024", days.len());
+    }
+}
