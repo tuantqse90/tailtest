@@ -20,8 +20,18 @@ pub fn call(h: &Arc<Host>, area: &str, verb: &str, a: &Value) -> Res {
         ("notify", "add") => { let t = str_of(a, "title")?; h.emit("notify", json!({ "title": t, "text": a["text"], "link": a["link"], "icon": a["icon"], "tone": a["tone"] })); Ok(h.notes(None)) }
         ("settings", "get") => Ok(settings(h)),
         ("settings", "set") => set(h, a),
+        // the CoinGecko key: which plan is in use and the key's last four characters, never the key
+        ("settings", "coingecko") => Ok(coingecko()),
+        ("settings", "coingecko_set") => {
+            tailtest_data::coingecko_set_key(a["key"].as_str().unwrap_or(""), a["plan"].as_str().unwrap_or("pro")).map_err(|e| bad(e.to_string()))?;
+            Ok(coingecko())
+        }
         _ => super::unknown(area, verb),
     }
+}
+
+fn coingecko() -> Value {
+    json!({ "plan": tailtest_data::coingecko_access().plan(), "hint": tailtest_data::coingecko_key_hint(), "from_env": std::env::var("COINGECKO_API_KEY").map(|v| !v.trim().is_empty()).unwrap_or(false) })
 }
 
 /// Settings with their defaults. A key the file does not have reads as its default.

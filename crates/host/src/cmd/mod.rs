@@ -17,6 +17,7 @@ pub mod live;
 pub mod market;
 pub mod paper;
 pub mod tell;
+pub mod tail;
 pub mod test;
 
 pub fn route(h: &Arc<Host>, cmd: &str, a: &Value) -> Res {
@@ -28,6 +29,7 @@ pub fn route(h: &Arc<Host>, cmd: &str, a: &Value) -> Res {
         "combine" => combine::call(h, verb, a),
         "bots" => bots::call(h, verb, a),
         "test" => test::call(h, verb, a),
+        "tail" => tail::call(h, verb, a),
         "paper" => paper::call(h, verb, a),
         "fill" => fill::call(h, verb, a),
         "live" => live::call(h, verb, a),
@@ -42,6 +44,7 @@ pub fn seed(h: &Arc<Host>) {
     bots::seed(h);
     live::resume(h);
     tell::resume(h);
+    tail::seed(h);
 }
 
 pub(crate) fn unknown(area: &str, verb: &str) -> Res { Err(missing(format!("there is no command {area}.{verb}"))) }

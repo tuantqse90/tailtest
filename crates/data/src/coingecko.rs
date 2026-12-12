@@ -24,12 +24,12 @@
 //! app was started in. It is sent to CoinGecko's hosts only, never written anywhere, never shown.
 
 use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 
 use serde_json::Value;
 
 use crate::net::{busiest_first, fig, json_of, lock, now_ms, num, patient, query, state_dir, wait_out, Limiter, Req};
-use crate::{floor_to, step_ms, Bar, Error, Market, Venue, DAY};
+use crate::{floor_to, step_ms, Bar, Error, Market, Venue, DAY, HOUR};
 
 /// Candles asked in one call.
 const PAGE: i64 = 1000;
@@ -112,10 +112,57 @@ fn access_from(key: Option<String>, plan: Option<String>) -> Access {
     }
 }
 
-/// The access in use, found once per process.
+/// The access in use, found the first time it is asked and again after [`set_key`].
 pub fn access() -> &'static Access {
-    static ACCESS: OnceLock<Access> = OnceLock::new();
-    ACCESS.get_or_init(|| {
+    if let Some(a) = *lock(&ACCESS) {
+        return a;
+    }
+    // a key saved again leaks the old one's few bytes: it happens when a person types a key, not in a loop
+    let a: &'static Access = Box::leak(Box::new(find_access()));
+    *lock(&ACCESS) = Some(a);
+    a
+}
+
+static ACCESS: Mutex<Option<&'static Access>> = Mutex::new(None);
+
+/// Save a key (or none: `""`) to `.env` in the data folder, readable by this user only, and use it from now on.
+/// The environment's `COINGECKO_API_KEY`, when set, still comes first.
+pub fn set_key(key: &str, plan: &str) -> Result<&'static str, Error> {
+    let key = key.trim();
+    if !key.is_empty() && (key.len() < 10 || key.len() > 100 || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')) {
+        return Err(Error::Unknown("That does not look like a CoinGecko API key: letters, digits, - and _ only.".into()));
+    }
+    let dir = state_dir().ok_or_else(|| Error::Unknown("The data folder is not open.".into()))?;
+    let path = dir.join(".env");
+    // keep every other line of the file
+    let kept: Vec<String> = std::fs::read_to_string(&path).unwrap_or_default().lines()
+        .filter(|l| { let k = l.trim().trim_start_matches("export ").split('=').next().unwrap_or("").trim(); k != "COINGECKO_API_KEY" && k != "COINGECKO_PLAN" })
+        .map(String::from).collect();
+    let mut text = kept.join("\n");
+    if !key.is_empty() {
+        if !text.is_empty() { text.push('\n'); }
+        text.push_str(&format!("COINGECKO_API_KEY={key}\nCOINGECKO_PLAN={}\n", if plan == "demo" { "demo" } else { "pro" }));
+    }
+    std::fs::write(&path, text).map_err(|e| Error::Unknown(format!("The key could not be saved: {e}")))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));
+    }
+    *lock(&ACCESS) = None;
+    Ok(access().plan())
+}
+
+/// The last four characters of the key in use, to show which one it is; never the key.
+pub fn key_hint() -> Option<String> {
+    match access() {
+        Access::Pro(k) | Access::Demo(k) => Some(k.chars().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect()),
+        Access::Public => None,
+    }
+}
+
+fn find_access() -> Access {
+    {
         let env = |k: &str| std::env::var(k).ok().filter(|v| !v.trim().is_empty());
         if let Some(key) = env("COINGECKO_API_KEY") {
             return access_from(Some(key), env("COINGECKO_PLAN"));
@@ -130,7 +177,7 @@ pub fn access() -> &'static Access {
             }
         }
         Access::Public
-    })
+    }
 }
 
 /// The header that carries the key, for a request to one of CoinGecko's keyed hosts (`net` asks before each send).
@@ -200,6 +247,38 @@ impl CoinGecko {
         let v = self.get("/search/pools", &format!("network=solana&include=dex&query={}", query(q)))?;
         let mut out = parse_pools(&v)?;
         busiest_first(&mut out);
+        Ok(out)
+    }
+
+    /// Every Solana pool CoinGecko says was created in `[from, to)` (ms), with its creation time, as it stands
+    /// today: the dead ones too (liquidity 0, no volume). `GET /onchain/pools/megafilter` with
+    /// `pool_created_hour_min/max` (hours before now), newest first, 20 a page; measured 13 Dec 2026: about 300 pools
+    /// a day, most of them PumpSwap. A paid key only (the Demo and public APIs have no megafilter).
+    /// `on_page(found so far)` is told after each page; `false` stops.
+    pub fn born(&self, from: i64, to: i64, on_page: &mut dyn FnMut(usize) -> bool) -> Result<Vec<(Market, i64)>, Error> {
+        if !matches!(access(), Access::Pro(_)) {
+            return Err(Error::Unknown("Finding every pool born on a day needs a paid CoinGecko key (COINGECKO_API_KEY with COINGECKO_PLAN=pro): the megafilter is not on the Demo or public API.".into()));
+        }
+        let now = now_ms();
+        let (hmin, hmax) = (((now - to) / HOUR).max(0), (now - from + HOUR - 1) / HOUR);
+        let mut out: Vec<(Market, i64)> = Vec::new();
+        for page in 1..=100 {
+            let v = self.get("/pools/megafilter", &format!("networks=solana&include=dex&sort=pool_created_at_desc&pool_created_hour_min={hmin}&pool_created_hour_max={hmax}&page={page}"))?;
+            let rows = parse_pools(&v)?;
+            if rows.is_empty() {
+                break;
+            }
+            for m in rows {
+                let created = lock(&CREATED).as_ref().and_then(|c| c.get(address_of(&m.symbol)).copied()).unwrap_or(0);
+                if created >= from && created < to && !out.iter().any(|(x, _)| x.symbol == m.symbol) {
+                    out.push((m, created));
+                }
+            }
+            if !on_page(out.len()) {
+                break;
+            }
+        }
+        out.sort_by_key(|x| x.1);
         Ok(out)
     }
 
@@ -432,6 +511,8 @@ impl Venue for CoinGecko {
         while before > floor {
             let v = self.get(&format!("/networks/solana/pools/{address}/ohlcv/{path}"), &format!("aggregate={agg}&limit={PAGE}&currency=usd&before_timestamp={}", before / 1000))?;
             let mut page = parse_ohlcv(&v)?;
+            // fewer candles than asked, over a stretch one answer covers in full: there is nothing older to ask for
+            let all_of_it = (page.len() as i64) < PAGE && before - floor <= WINDOW.min(PAGE * step);
             page.retain(|b| b.t >= from && b.t <= to && b.t < before);
             match page.first() {
                 Some(first) => {
@@ -443,6 +524,9 @@ impl Venue for CoinGecko {
                     newer = Some(next);
                     oldest_open = Some(open);
                     before = next;
+                    if all_of_it {
+                        break;
+                    }
                 }
                 // No trade in the stretch the answer covers: move back by that stretch, no more.
                 None => before -= (PAGE * step).min(WINDOW),

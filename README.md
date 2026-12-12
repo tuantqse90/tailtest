@@ -14,8 +14,45 @@ it ever was. CoinGecko keeps those pools. Tailtest lets you search any Solana po
 including the ones that stopped trading, download its candles, and run a Python bot on them as a spot trade: long
 only, 1x, pool fee and slippage paid on both sides. The result is not meant to look good. It is meant to be right.
 
+## Long tail: every pool born on one day
+
+![Long tail: buy and hold on the Solana pools born on 1 Sep 2026](docs/img/longtail.jpg)
+
+The **Long tail** screen asks CoinGecko for every Solana pool created on one day, the dead ones included, and
+tests one strategy on all of them. Then it splits the result in two: the pools that are still alive today, which
+is all a backtest on today's tokens can see, and the whole day.
+
+On **1 September 2026** (run on 13 Dec 2026, buy and hold, $1,000 a pool, held 30 days):
+
+- **1,971** Solana pools were created that day. **1,224** traded $10,000 or more in their first 24 hours.
+- **1,170 of those 1,224 never traded again** after their first day. There was nothing to buy at hour 24.
+- Of the **54** that could be bought, the **8 alive today returned +116.7%**. **All 54 returned -57.5%**
+  (median pool -97.5%, 31 of 54 lost 90% or more, $27,136 could not be sold at the end).
+
+A test on the survivors is wrong by 174 points. That gap is what the screen is for.
+
+How it stays honest (`crates/host/src/cmd/tail.rs`, each rule has a test):
+
+- **Picked with what was known then.** A pool is in if it traded the chosen amount in its first 24 hours, which a
+  trader could see the next morning. Whether it is alive today is used only to split the result, never to pick.
+- **A dust swap does not set the price.** An hour with less than $100 traded stands flat at the last close. On
+  that day one pool "went up 7,500,000 times" on a single $15 swap; that is not a price anyone could sell at.
+- **You cannot sell more than the pool traded.** At the end of the holding time no more is sold than the pool
+  traded in its last 24 hours; the rest counts as nothing. The same applies to a bot's position still open at the
+  end. A rugged pool is a loss, not a frozen price.
+- **The buy is a real trade.** The position opens at the close of the first hour from hour 24 with $100+ traded.
+- The pool fee and slippage (0.30% + 0.30%, editable) are paid on both sides; long only, 1x.
+
+![Every pool of the day, best to worst, alive in blue and dead in grey](docs/img/longtail-pools.jpg)
+
+Pick a day (at least the holding time ago), a strategy (buy and hold, or any of your Python bots), the volume of
+day one and the holding time, then **Run**. Candles are kept on disk, so a second strategy on the same day runs
+in seconds. The app ships with the run above, so the screen opens on real figures before you add a key. Finding
+the pools of a day uses CoinGecko's megafilter, which needs a paid key (see below).
+
 ## Contents
 
+- [Long tail: every pool born on one day](#long-tail-every-pool-born-on-one-day)
 - [Try it in five minutes](#try-it-in-five-minutes)
 - [How CoinGecko API is used](#how-coingecko-api-is-used)
 - [How Solana is used](#how-solana-is-used)
@@ -61,8 +98,9 @@ Then: **Data → Add data → Solana DEX**, type a token (`WIF`, `BONK`, `LIBRA`
 pool, a timeframe and how far back, **Download**. **Open the chart**, then **Test a bot here**: the 37 starter bots
 run on that pool and the Report opens on the one you pick. The desktop window is `cd app && bun run tauri dev`.
 
-**The key.** `COINGECKO_API_KEY` is read from the environment, else from `.env` in the app's data folder, else from
-`.env` in the folder the app was started in. `COINGECKO_PLAN=pro` (the default for a key) uses
+**The key.** Paste it in **Account → Settings → CoinGecko API key** (kept in `.env` in the app's data folder, only
+its last four characters are ever shown), or set `COINGECKO_API_KEY` in the environment, or in `.env` in the folder
+the app was started in. `COINGECKO_PLAN=pro` (the default for a key) uses
 `pro-api.coingecko.com` with the whole history of a pool; `COINGECKO_PLAN=demo` uses the free Demo key. With no key
 the app still works on CoinGecko's public onchain API, slower, and only for the past 180 days. Never commit `.env`:
 it is in `.gitignore`.
@@ -78,6 +116,7 @@ CoinGecko is the only source of the Solana data, and every Solana figure in the 
 | `GET /onchain/search/pools?network=solana&query=` | The search box of Add data: a token name, a pair, a token address or a pool address, dead pools included |
 | `GET /onchain/networks/solana/pools/{address}` | When a pool was created, so a download starts at its first trade |
 | `GET /onchain/networks/solana/pools/{address}/ohlcv/{minute,hour,day}` | The candles: 1m, 5m, 15m, 1h, 4h, 1d, paged backward with `before_timestamp`, 1000 a call, back to the pool's first day |
+| `GET /onchain/pools/megafilter?networks=solana&pool_created_hour_min=&pool_created_hour_max=&sort=pool_created_at_desc` | Long tail: every Solana pool created on one day, dead ones included, about 2,000 a day (paid key) |
 | `GET /derivatives/exchanges/{pacifica,phoenix}?include_tickers=unexpired` | The market list of the two Solana perp venues: every perpetual with its price, 24 h change, funding now, open interest and volume in USD |
 
 - Price is in USD, volume is turned from USD into coins at the close (every venue in the app stores coins).
@@ -140,6 +179,9 @@ became Tailtest, and the Solana lane was added on 13 Dec:
 - Search any Solana pool from Add data, dead pools included; the pool's DEX on each tile.
 - "Data by CoinGecko" on the chart and in Add data.
 - A live test against the real API (`cargo test -p tailtest-data --test live solana -- --ignored`).
+- The Long tail screen (`crates/host/src/cmd/tail.rs`, `app/src/screens/tail`): every pool born on a day, one
+  strategy on all of them, survivors against the whole day, with the dust and exit rules above.
+- The CoinGecko key in Settings.
 - `crates/data/src/solperps.rs`: Pacifica and Phoenix, the Solana perp DEXes CoinGecko tracks, with the market list
   from CoinGecko's derivatives tickers and the candles and hourly funding from each venue (live tests `pacifica`,
   `phoenix`).

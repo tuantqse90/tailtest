@@ -25,7 +25,7 @@ mod store;
 use serde::{Deserialize, Deserializer, Serialize};
 
 pub use binance::Binance;
-pub use coingecko::{access as coingecko_access, Access as CoinGeckoAccess, CoinGecko};
+pub use coingecko::{access as coingecko_access, address_of as coingecko_address, key_hint as coingecko_key_hint, set_key as coingecko_set_key, Access as CoinGeckoAccess, CoinGecko};
 pub use error::Error;
 pub use fetch::{download, fill_gaps, Progress, Summary};
 pub use hyperliquid::Hyperliquid;

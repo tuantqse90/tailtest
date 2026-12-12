@@ -8,7 +8,7 @@ export type Route = {
   path: string;
   screen: LazyExoticComponent<Screen> | Screen;
   /** Which item of the top bar is lit. */
-  nav?: 'Chart' | 'Bots' | 'Paper' | 'Data' | 'Docs';
+  nav?: 'Chart' | 'Bots' | 'Long tail' | 'Paper' | 'Data' | 'Docs';
   /** A full-window screen with no top bar (welcome, sign in). */
   bare?: boolean;
   /** The window title. */

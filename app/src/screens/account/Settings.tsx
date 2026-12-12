@@ -20,6 +20,36 @@ const BOTH: Pal = { app: half(DARK.app, LIGHT.app), pan: half(DARK.pan, LIGHT.pa
 const BARS: [number, boolean][] = [[40, true], [62, true], [50, false], [74, true], [58, false], [88, true], [70, false], [96, true]];
 const LOOKS: [Theme, string, Pal][] = [['dark', 'Dark', DARK], ['light', 'Light', LIGHT], ['system', 'Same as macOS', BOTH]];
 
+type Gecko = { plan: 'pro' | 'demo' | 'public'; hint: string | null; from_env: boolean };
+const PLAN: Record<Gecko['plan'], string> = { pro: 'Paid key: every pool, its whole history, Long tail', demo: 'Demo key: candles, no Long tail', public: 'No key: the past 180 days, slowly, no Long tail' };
+
+/** The CoinGecko key: pasted here, kept in the data folder, never shown again (only its last four characters). */
+function CoinGeckoKey() {
+  const g = useRpc<Gecko>('settings.coingecko');
+  const [key, setKey] = useState(''), [plan, setPlan] = useState<'pro' | 'demo'>('pro'), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const save = async (k: string) => { setBusy(true); setErr(null); try { await rpc('settings.coingecko_set', { key: k, plan }); setKey(''); g.reload(); } catch (e: any) { setErr(e?.message || 'The key could not be saved.'); } setBusy(false); };
+  const d = g.data;
+  return (
+    <Card style={CARD}>
+      <Ttl right={<a href="https://www.coingecko.com/en/api/pricing" target="_blank" rel="noreferrer" style={{ fontSize: 13, color: 'var(--mid)' }}>Get a key</a>}>CoinGecko API key</Ttl>
+      <div style={{ padding: '0 20px 18px', display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13.5 }}>
+        <div style={{ color: 'var(--mid)' }}>{d ? <>{PLAN[d.plan]}{d.hint ? <>, key ending <span className="sel" style={{ color: 'var(--ink)' }}>{d.hint}</span></> : null}{d.from_env ? ' (from the environment)' : ''}</> : ' '}</div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input type="password" aria-label="CoinGecko API key" placeholder="Paste a key" value={key} spellCheck={false} autoComplete="off" onChange={(e) => setKey(e.target.value)}
+            style={{ flex: 1, minWidth: 0, height: 34, padding: '0 10px', borderRadius: 8, border: 0, background: 'var(--rai)', color: 'var(--ink)', font: '500 13px/1 var(--font)' }} />
+          <select aria-label="Plan" value={plan} onChange={(e) => setPlan(e.target.value as 'pro' | 'demo')} style={{ height: 34, borderRadius: 8, border: 0, background: 'var(--rai)', color: 'var(--ink)', padding: '0 8px', font: '500 13px/1 var(--font)' }}>
+            <option value="pro">Paid</option><option value="demo">Demo</option>
+          </select>
+          <B2 kind="ink" disabled={busy || key.trim().length < 10} onClick={() => void save(key)}>Save</B2>
+          {d?.hint && !d.from_env ? <B2 kind="ghost" disabled={busy} onClick={() => void save('')}>Remove</B2> : null}
+        </div>
+        <div style={{ fontSize: 12, color: 'var(--low)' }}>Kept in the data folder of this Mac, sent to CoinGecko only.</div>
+        {err ? <div role="alert" style={{ color: 'var(--dn)' }}>{err}</div> : null}
+      </div>
+    </Card>
+  );
+}
+
 /** A small picture of a theme: the choice in use has the yellow frame. */
 function Mini({ p, t, on, onClick }: { p: Pal; t: string; on: boolean; onClick: () => void }) {
   return (
@@ -155,7 +185,7 @@ export default function Settings() {
       <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr)', gap: 8 }}>
         <div style={{ display: 'grid', gridTemplateRows: 'auto minmax(0,1fr)', gap: 8, minHeight: 0 }}>{look}{about}</div>
         <div style={{ display: 'grid', gridTemplateRows: 'minmax(0,1fr)', gap: 8, minHeight: 0 }}>{tests}</div>
-        <div style={{ display: 'grid', gridTemplateRows: 'auto minmax(0,1fr)', gap: 8, minHeight: 0 }}>{tell}{data}</div>
+        <div style={{ display: 'grid', gridTemplateRows: 'auto auto minmax(0,1fr)', gap: 8, minHeight: 0 }}><CoinGeckoKey />{tell}{data}</div>
       </div>
     </Page>
   );

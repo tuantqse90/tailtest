@@ -15,10 +15,11 @@ import fill from './screens/fill';
 import paper from './screens/paper';
 import data from './screens/data';
 import docs from './screens/docs';
+import tail from './screens/tail';
 import start from './screens/start';
 import account from './screens/account';
 
-const ROUTES: Route[] = [...chart, ...ind, ...combine, ...bots, ...test, ...fill, ...paper, ...data, ...docs, ...start, ...account];
+const ROUTES: Route[] = [...chart, ...ind, ...combine, ...bots, ...test, ...fill, ...paper, ...tail, ...data, ...docs, ...start, ...account];
 
 export type AppState = {
   version: string;
@@ -32,7 +33,7 @@ const AppCtx = createContext<Ctx | null>(null);
 /** The app's state (settings, who is signed in, venues) and the way to change settings or open an overlay ('search', 'notifications'). */
 export function useApp(): Ctx { const c = useContext(AppCtx); if (!c) throw new Error('useApp outside the app'); return c; }
 
-const NAV: [Route['nav'] & string, string, IconName][] = [['Chart', '', 'chart'], ['Bots', 'bots', 'bot'], ['Paper', 'paper', 'play'], ['Data', 'data', 'db'], ['Docs', 'docs', 'book']];
+const NAV: [Route['nav'] & string, string, IconName][] = [['Chart', '', 'chart'], ['Bots', 'bots', 'bot'], ['Long tail', 'tail', 'layers'], ['Paper', 'paper', 'play'], ['Data', 'data', 'db'], ['Docs', 'docs', 'book']];
 const inApp = () => !!(window as any).__TAURI_INTERNALS__;
 
 function Top({ active }: { active?: string }) {
