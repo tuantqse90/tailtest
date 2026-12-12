@@ -43,6 +43,7 @@ pub fn call(h: &Arc<Host>, verb: &str, a: &Value) -> Res {
         "venues" => Ok(venues(h)),
         "list" => list(h, a),
         "search" => search(h, a),
+        "pool" => pool(a),
         "held" => Ok(json!(h.store.held())),
         "import" => super::import::import(h, a),
         "info" => { let k = h.key(a)?; Ok(json!(h.store.info(&k.venue, &k.symbol, &k.tf))) }
@@ -230,6 +231,12 @@ fn list_from(h: &Host, a: &Value, v: &dyn data::Venue) -> Res {
 
 /// Solana DEX pools whose name, token or address matches `q`, from CoinGecko, including pools that stopped trading
 /// (what keeps the dead tokens in a test). Pools found are added to the venue's kept list, so their names stay known.
+/// A Solana pool now, for the Report's cost estimate: its liquidity and fee, from CoinGecko.
+fn pool(a: &Value) -> Res {
+    let p = data::CoinGecko::new().pool(str_of(a, "symbol")?).map_err(fail_of)?;
+    Ok(json!({ "symbol": p.symbol, "name": p.name, "liquidity": p.open_interest, "fee": if p.taker_fee.is_finite() { json!(p.taker_fee) } else { Value::Null }, "volume_24h": p.volume_24h }))
+}
+
 fn search(h: &Host, a: &Value) -> Res {
     let id = str_of(a, "venue")?;
     let q = str_of(a, "q")?;

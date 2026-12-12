@@ -157,7 +157,11 @@ and each one is shown on the screen:
 - **Costs on both sides: 0.30% pool fee + 0.30% slippage, assumed.** The Report shows the figure as "Pool fee +
   slippage" next to the result and it can be changed there; "Where the money went" shows what the costs took. The
   pool fee depends on the pool (0.25% on Raydium AMM, 0.01% to 1% on CLMM pools) and the slippage on your size against
-  the pool's depth, which CoinGecko gives today but not as it was then: raise it for a thin pool.
+  the pool's depth, which CoinGecko gives today but not as it was then. Under the field the Report reads the pool
+  from CoinGecko (`GET /onchain/networks/solana/pools/{address}`) and says what a trade of the deposit costs at
+  today's depth in a constant-product pool (buying X dollars against Q dollars on the other side pays X / Q more,
+  Q = half the liquidity), with a button that puts the pool fee plus that figure in the field. A $10,000 trade in
+  the WIF / SOL Raydium pool ($3.2M) moves the price about 0.62%; in a $50,000 meme pool it is 40%.
 - **Dead pools are in.** A pool that stopped trading is searched and tested like any other; its candles end flat at
   the last price, which is what it would have paid. A starter bot's result on a pool includes the death.
 - **No profit is promised.** Every starter is a textbook rule and most lose after costs on memecoin pools. The card

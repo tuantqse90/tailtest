@@ -32,6 +32,25 @@ function span(n: Num): { lo: number; hi: number; step: number } | null {
 }
 
 /** A field of the settings: the value as text, taken when the person presses Enter or leaves it. */
+/** What a trade of the deposit costs in this Solana pool at its depth today (CoinGecko). In a constant-product
+ *  pool holding Q dollars of the coin you pay with, buying X dollars pays (Q + X) / Q times the price: X / Q more.
+ *  Q is half the pool's liquidity. Concentrated pools (CLMM, DLMM) usually move less: this is the upper end. */
+function PoolCost({ symbol, cap, fee, onUse }: { symbol: string; cap: number; fee: number; onUse: (v: number) => void }) {
+  const [p, setP] = useState<{ liquidity: number; fee: number | null; name: string } | null>(null), [err, setErr] = useState<string | null>(null);
+  useEffect(() => { let live = true; setP(null); setErr(null); rpc<any>('market.pool', { symbol }).then((x) => live && setP(x), (e) => live && setErr((e as RpcError).message)); return () => { live = false; }; }, [symbol]);
+  if (err) return <div style={{ fontSize: 12, color: 'var(--low)', lineHeight: 1.45 }}>The pool's depth today could not be read: {err}</div>;
+  if (!p) return <div style={{ fontSize: 12, color: 'var(--low)' }}>Reading the pool's depth from CoinGecko</div>;
+  const q = p.liquidity / 2, slip = q > 0 ? cap / q : Infinity, own = p.fee ?? 0.003, cost = Math.min(0.5, own + slip);
+  const usd = (x: number) => '$' + (x >= 1e6 ? (x / 1e6).toFixed(1) + 'M' : x >= 1e3 ? (x / 1e3).toFixed(0) + 'k' : x.toFixed(0));
+  return (
+    <div style={{ fontSize: 12, color: 'var(--mid)', lineHeight: 1.45, background: 'var(--rai)', borderRadius: 8, padding: '9px 10px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <span>Liquidity today {usd(p.liquidity)}, pool fee {p.fee !== null ? pct(p.fee, 2, false) : 'not published (0.30% used)'}. A {usd(cap)} trade in a constant-product pool this deep moves the price about <b style={{ color: 'var(--ink)' }}>{isFinite(slip) ? pct(slip, 2, false) : 'all the way'}</b> each way.</span>
+      <span style={{ color: 'var(--low)' }}>Depth is today's: CoinGecko keeps no history of it. Concentrated pools usually move less.</span>
+      {isFinite(slip) && Math.abs(cost - fee) > 0.00005 ? <B2 kind="plain" h={30} onClick={() => onUse(Number(cost.toFixed(5)))}>Use {pct(cost, 2, false)} a side</B2> : null}
+    </div>
+  );
+}
+
 function Field({ label, value, hint, onCommit }: { label: string; value: string; hint?: string; onCommit: (text: string) => boolean }) {
   const [text, setText] = useState(value), [bad, setBad] = useState(false), id = 'f-' + label.toLowerCase().replace(/\W+/g, '-');
   useEffect(() => { setText(value); }, [value]);
@@ -223,7 +242,8 @@ const Report: Screen = ({ params, query }) => {
         <Field label="Deposit" value={'$' + fix(res.cap, res.cap % 1 ? 2 : 0)} onCommit={(t) => { const v = Number(t.replace(/[$,\s]/g, '')); if (!(v > 0) || !isFinite(v)) return false; change({ cap: v }); return true; }} />
         <Field label="Leverage" value={String(+(res.lev ?? 1).toFixed(2)) + 'x'} hint="Every order is this many times the size the bot asks for. A loss that takes the whole deposit ends the test's trading."
           onCommit={(t) => { const v = Number(t.replace(/[x×\s]/gi, '')); if (!(v >= 1) || v > 100) return false; change({ lev: v }); return true; }} />
-        <Field label={res.market.venue === 'solana' ? 'Pool fee + slippage' : 'Taker fee'} value={String(+(res.fee * 100).toFixed(5)) + '%'} onCommit={(t) => { const v = Number(t.replace(/[%\s]/g, '')) / 100; if (!(v >= 0) || v > 0.05) return false; change({ fee: v }); return true; }} />
+        <Field label={res.market.venue === 'solana' ? 'Pool fee + slippage' : 'Taker fee'} value={String(+(res.fee * 100).toFixed(5)) + '%'} onCommit={(t) => { const v = Number(t.replace(/[%\s]/g, '')) / 100; if (!(v >= 0) || v > (res.market.venue === 'solana' ? 0.5 : 0.05)) return false; change({ fee: v }); return true; }} />
+        {res.market.venue === 'solana' ? <PoolCost symbol={res.market.symbol} cap={res.cap * (res.lev ?? 1)} fee={res.fee} onUse={(v) => change({ fee: v })} /> : null}
         {note ? <div role="alert" style={{ fontSize: 12, color: 'var(--dn)', lineHeight: 1.4 }}>{note.charAt(0).toUpperCase() + note.slice(1)}</div> : null}
       </div>
       <div style={{ padding: '12px 14px', borderTop: '1px solid var(--ln)', display: 'flex', flexDirection: 'column', gap: 11 }}>

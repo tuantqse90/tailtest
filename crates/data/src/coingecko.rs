@@ -282,6 +282,20 @@ impl CoinGecko {
         Ok(out)
     }
 
+    /// One pool as it stands now (`GET /networks/solana/pools/{address}`): price, liquidity (`open_interest`, USD),
+    /// the pool's own fee (`taker_fee`, a share; NaN when CoinGecko does not say), 24 h volume.
+    pub fn pool(&self, symbol: &str) -> Result<Market, Error> {
+        let address = address_of(symbol);
+        if !is_address(address) {
+            return Err(Error::Unknown(format!("{symbol} does not end with a Solana pool address.")));
+        }
+        let v = self.get(&format!("/networks/solana/pools/{address}"), "include=dex")?;
+        if v["data"].is_null() {
+            return Err(Error::Unknown(format!("CoinGecko knows no Solana pool at {address}.")));
+        }
+        parse_pools(&serde_json::json!({ "data": [v["data"].clone()] }))?.pop().ok_or_else(|| Error::Shape("CoinGecko's pool answer has no pool".into()))
+    }
+
     /// When a pool was created, asking CoinGecko the first time.
     fn created(&self, address: &str) -> Result<i64, Error> {
         if let Some(t) = lock(&CREATED).as_ref().and_then(|m| m.get(address).copied()) {
