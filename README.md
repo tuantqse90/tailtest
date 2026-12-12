@@ -6,6 +6,10 @@ with the pool fee and slippage charged on every trade.**
 Built for [Long Tail](https://superteam.fun/earn/hackathon/long-tail), the CoinGecko API x Superteam hackathon on
 Solana, Trading & Financial Markets track.
 
+**[Watch the demo (2 min 38 s)](https://github.com/tuantqse90/tailtest/releases/download/v0.1.0/Tailtest-demo.mp4)** ·
+**[Download for macOS (Apple silicon, Python inside)](https://github.com/tuantqse90/tailtest/releases/tag/v0.1.0)**:
+not signed with an Apple Developer ID, so right-click the app and choose Open the first time.
+
 ![The Chart on the WIF / SOL pool on Raydium, candles from the CoinGecko API](docs/img/solana-chart.jpg)
 
 Most backtests of Solana tokens are run on the tokens that are still alive. That is survivorship bias: the
