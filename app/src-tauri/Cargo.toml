@@ -1,0 +1,20 @@
+[package]
+name = "tailtest-app"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "Apache-2.0"
+publish = false
+description = "Tailtest: write a trading bot in Python and test it on past candles."
+
+[lib]
+name = "tailtest_app"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tailtest-host = { path = "../../crates/host" }
+serde_json = { workspace = true }
+tauri = { version = "2", features = ["tray-icon"] }
