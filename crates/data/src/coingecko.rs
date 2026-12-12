@@ -63,6 +63,14 @@ impl Access {
         }
     }
 
+    /// The API's root, for the endpoints that are not onchain (derivatives). The public API has them too.
+    fn root(&self) -> &'static str {
+        match self {
+            Access::Pro(_) => "https://pro-api.coingecko.com/api/v3",
+            _ => "https://api.coingecko.com/api/v3",
+        }
+    }
+
     fn pace(&self) -> &'static Limiter {
         match self {
             Access::Pro(_) => &FAST,
@@ -147,8 +155,20 @@ impl CoinGecko {
     }
 
     fn get(&self, path: &str, q: &str) -> Result<Value, Error> {
+        self.get_at(access().base(), path, q)
+    }
+
+    /// The tickers of one derivatives exchange CoinGecko lists (`GET /derivatives/exchanges/{id}?include_tickers=
+    /// unexpired`): every perpetual with its last price, 24 h change, funding (percent an hour), open interest and
+    /// volume in USD. A snapshot of now: CoinGecko keeps no history of derivatives.
+    pub(crate) fn derivatives(&self, exchange: &str) -> Result<Vec<Value>, Error> {
+        let v = self.get_at(access().root(), &format!("/derivatives/exchanges/{exchange}"), "include_tickers=unexpired")?;
+        v["tickers"].as_array().cloned().ok_or_else(|| Error::Shape(format!("CoinGecko's answer for {exchange} has no tickers")))
+    }
+
+    fn get_at(&self, base: &str, path: &str, q: &str) -> Result<Value, Error> {
         let a = access();
-        let url = format!("{}{path}?{q}", a.base());
+        let url = format!("{base}{path}?{q}");
         let pace = a.pace();
         // A "too many" with a short wait is waited out and asked again (the public API counts over short windows).
         let ask = || pace.call(&Req { url: &url, body: None, cost: 0.0, gap_ms: 0 }, || Ok(()), |reply| {

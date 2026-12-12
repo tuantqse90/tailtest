@@ -162,7 +162,7 @@ export default function Add({ query }: { params: Params; query: URLSearchParams 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '18px 18px 14px 24px' }}>
           <span style={{ fontSize: 28, fontWeight: 650, letterSpacing: '-.035em' }}>Add data</span>
           <div role="group" aria-label="Venue" style={{ display: 'flex', gap: 2, marginLeft: 8 }}>{venues.map((x) => <Opt key={x.id} on={x.id === venue} onClick={() => pickVenue(x.id)} off="none" fg="mid" style={{ height: 34 }}>{x.name}</Opt>)}</div>
-          <span style={{ flex: 1 }} />{venue === 'solana' ? <ByCoinGecko size={13} /> : null}<Close />
+          <span style={{ flex: 1 }} />{['solana', 'pacifica', 'phoenix'].includes(venue) ? <ByCoinGecko size={13} /> : null}<Close />
         </div>
         <div style={{ padding: '0 24px 16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: 46, borderRadius: 11, background: 'var(--rai)', padding: '0 14px', color: 'var(--low)', marginBottom: 8 }}>

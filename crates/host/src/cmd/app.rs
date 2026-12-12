@@ -32,6 +32,7 @@ pub fn settings(h: &Host) -> Value {
         "unseen_days": 100,         // the last days a test keeps unseen
         "lev": 1.0,                 // leverage of a new test
         "fees": { "solana": 0.006,      // Solana pools: 0.30 % pool fee + 0.30 % slippage a side, assumed
+                  "pacifica": 0.0004, "phoenix": 0.00035,      // Solana perps: their base taker fees
                   "lighter": 0.00028, "hyperliquid": 0.00045, "binance": 0.0005, "okx": 0.0005 },
         "market": { "venue": "lighter", "symbol": "SOL", "tf": "1h" },
         "chart": { "indicators": [], "chosen": false, "tabs": [], "bot": null },   // indicators on the chart, other markets open as tabs, the bot whose trades are drawn

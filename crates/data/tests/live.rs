@@ -628,3 +628,16 @@ fn solana_pool_through_coingecko() {
         assert!(days.len() >= 300, "{} days of 2024", days.len());
     }
 }
+
+#[test]
+#[ignore = "calls CoinGecko once and Pacifica (about 6 requests)"]
+fn pacifica_sol_1h_10_days() {
+    // charged hourly: about 240 events in 10 days
+    small(venue("pacifica").unwrap().as_ref(), "SOL", 59, 200);
+}
+
+#[test]
+#[ignore = "calls CoinGecko once and Phoenix (about 6 requests)"]
+fn phoenix_sol_1h_10_days() {
+    small(venue("phoenix").unwrap().as_ref(), "SOL", 59, 200);
+}

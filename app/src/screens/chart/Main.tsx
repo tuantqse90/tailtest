@@ -111,7 +111,7 @@ export default function Main() {
           {tabs.map(tab)}
           <button type="button" aria-label="New chart" title="Open another market" onClick={() => open('search')} style={{ width: 30, height: 30, margin: '0 6px', display: 'grid', placeItems: 'center', border: 0, borderRadius: 6, background: 'transparent', color: 'var(--mid)', padding: 0 }}><Icon n="plus" s={15} /></button>
           <Grow />
-          <span style={{ padding: '0 14px', color: 'var(--low)', fontSize: 12, display: 'inline-flex', gap: 10 }}>{venues.find((v) => v.id === m.venue)?.name}{m.venue === 'solana' ? <ByCoinGecko /> : null}</span>
+          <span style={{ padding: '0 14px', color: 'var(--low)', fontSize: 12, display: 'inline-flex', gap: 10 }}>{venues.find((v) => v.id === m.venue)?.name}{['solana', 'pacifica', 'phoenix'].includes(m.venue) ? <ByCoinGecko /> : null}</span>
         </header>
         <div style={{ height: 44, flex: 'none', display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px', borderBottom: '1px solid var(--ln)' }}>
           <Seg list={tfs.map((t) => [t, tfName(t)] as [string, string])} value={m.tf} onChange={(tf) => void set(openMarket(chart, m, { ...m, tf }, 'replace'))} label="Timeframe" />

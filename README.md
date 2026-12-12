@@ -78,6 +78,7 @@ CoinGecko is the only source of the Solana data, and every Solana figure in the 
 | `GET /onchain/search/pools?network=solana&query=` | The search box of Add data: a token name, a pair, a token address or a pool address, dead pools included |
 | `GET /onchain/networks/solana/pools/{address}` | When a pool was created, so a download starts at its first trade |
 | `GET /onchain/networks/solana/pools/{address}/ohlcv/{minute,hour,day}` | The candles: 1m, 5m, 15m, 1h, 4h, 1d, paged backward with `before_timestamp`, 1000 a call, back to the pool's first day |
+| `GET /derivatives/exchanges/{pacifica,phoenix}?include_tickers=unexpired` | The market list of the two Solana perp venues: every perpetual with its price, 24 h change, funding now, open interest and volume in USD |
 
 - Price is in USD, volume is turned from USD into coins at the close (every venue in the app stores coins).
 - An hour in which nobody traded has no candle at CoinGecko. The pool's price did not move in that hour, so the
@@ -85,8 +86,13 @@ CoinGecko is the only source of the Solana data, and every Solana figure in the 
   would span 140 trades instead of 140 hours, and a dying pool's year would look like a few weeks.
 - Calls are paced (0.15 s apart with a paid key, 2.1 s on the free ones), a "too many" is waited out, and a
   download is stored page by page so a stop keeps what arrived.
-- **Attribution.** "Data by CoinGecko", linked to coingecko.com, is shown on the chart of every Solana pool and in
-  Add data whenever Solana DEX is picked, following CoinGecko's attribution guide.
+- **Solana perps.** CoinGecko lists the perp DEXes it tracks (`/derivatives/exchanges/list`). On 13 Dec 2026 the
+  Solana ones with live tickers were Pacifica (80 perpetuals) and Phoenix (117, US stocks among them); Drift, Flash
+  Trade and Mango are listed with no tickers, and GMX on Solana has no public candle API. CoinGecko keeps no history
+  of derivatives, so for these two the market list is CoinGecko's and the candles and past funding come from each
+  venue's own public API (`crates/data/src/solperps.rs`).
+- **Attribution.** "Data by CoinGecko", linked to coingecko.com, is shown on the chart of every Solana pool and Solana
+  perp, and in Add data whenever Solana DEX, Pacifica or Phoenix is picked, following CoinGecko's attribution guide.
 
 ## How Solana is used
 
@@ -96,6 +102,10 @@ market's name in the app (`WIF-SOL-EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKkirfPm5eyMx`
 which pool it ran on, and a pool can be found by pasting its address. The candles are the pool's on-chain swaps,
 aggregated by CoinGecko. The tester treats a pool as what it is on Solana: a spot AMM, where you can only sell what
 you hold.
+
+The two perp venues are Solana programs too: Pacifica and Phoenix are order-book perpetual exchanges on Solana.
+A test there is a perp test (long and short, leverage, the venue's taker fee) and pays the venue's hourly funding,
+filed one minute before the hour that charged it, as on every perp venue in the app.
 
 ## The numbers: what a test assumes
 
@@ -130,6 +140,9 @@ became Tailtest, and the Solana lane was added on 13 Dec:
 - Search any Solana pool from Add data, dead pools included; the pool's DEX on each tile.
 - "Data by CoinGecko" on the chart and in Add data.
 - A live test against the real API (`cargo test -p tailtest-data --test live solana -- --ignored`).
+- `crates/data/src/solperps.rs`: Pacifica and Phoenix, the Solana perp DEXes CoinGecko tracks, with the market list
+  from CoinGecko's derivatives tickers and the candles and hourly funding from each venue (live tests `pacifica`,
+  `phoenix`).
 
 ## What it does
 
@@ -384,6 +397,8 @@ at the next bar's open. The trades that were not there the run before are the fi
 | Venue | Markets | Default taker fee | History from |
 | --- | --- | --- | --- |
 | Solana DEX (CoinGecko) | spot pools, long only | 0.30% pool fee + 0.30% slippage | the pool's first day (paid key), 180 days (no key) |
+| Pacifica (Solana) | perps, list from CoinGecko | 0.04% | the market's listing (SOL: 2 Jun 2025) |
+| Phoenix (Solana) | perps, list from CoinGecko | 0.035% | the market's first candle (SOL: early Dec 2025) |
 | Lighter | perps | 0.028% | 17 Jan 2025 |
 | Hyperliquid | perps | 0.045% | 1 Jan 2023 |
 | Binance | USD-M futures | 0.05% | 8 Sep 2019 |

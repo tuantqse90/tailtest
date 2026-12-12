@@ -301,6 +301,11 @@ fn pace(venue: &str) -> Pace {
         // CoinGecko onchain: 1000 candles a call; 0.15 s apart with a key (500 a minute), 2.1 s on the public API.
         // No funding on a spot pool. Solana's DEX history starts with Raydium in 2021.
         "solana" => Pace { page: 1000.0, gap: if data::coingecko_access().plan() == "pro" { 0.15 } else { 2.1 }, funding_gap: 0.0, funding_every: i64::MAX, opened: 1_614_556_800_000, weights: false, own: 0 }, // 1 Mar 2021
+        // Pacifica: 4000 candles a call, one call every 2 s (100 credits a minute without a key); funding walks a
+        // cursor of 4000 hours a page. Listed from June 2025.
+        "pacifica" => Pace { page: 4000.0, gap: 2.0, funding_gap: 2.0, funding_every: HOUR, opened: 1_748_736_000_000, weights: false, own: 0 },
+        // Phoenix: 2500 candles a call, 0.4 s apart; funding a year a call. SOL from December 2025.
+        "phoenix" => Pace { page: 2500.0, gap: 0.4, funding_gap: 0.4, funding_every: HOUR, opened: 1_764_547_200_000, weights: false, own: 0 },
         "okx" => Pace { page: 300.0, gap: 0.2, funding_gap: 0.6, funding_every: 8 * HOUR, opened: 1_645_804_800_000, weights: false, own: 0 },
         _ => Pace { page: 1500.0, gap: 0.55, funding_gap: 1.2, funding_every: 8 * HOUR, opened: 1_567_900_800_000, weights: false, own: 0 },         // 8 Sep 2019
     }

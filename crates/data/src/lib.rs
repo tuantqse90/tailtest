@@ -19,6 +19,7 @@ mod hyperliquid;
 mod lighter;
 mod net;
 mod okx;
+mod solperps;
 mod store;
 
 use serde::{Deserialize, Deserializer, Serialize};
@@ -31,6 +32,7 @@ pub use hyperliquid::Hyperliquid;
 pub use lighter::Lighter;
 pub use net::banned_until;
 pub use okx::{BookDay, BookGot, BookProgress, Okx};
+pub use solperps::{Pacifica, Phoenix};
 pub use store::{Gap, Held, Store};
 
 /// Every timeframe the app knows, shortest first.
@@ -139,6 +141,8 @@ pub trait Venue: Send + Sync {
 pub fn venue(id: &str) -> Option<Box<dyn Venue>> {
     match id {
         "solana" => Some(Box::new(CoinGecko::new())),
+        "pacifica" => Some(Box::new(Pacifica::new())),
+        "phoenix" => Some(Box::new(Phoenix::new())),
         "lighter" => Some(Box::new(Lighter::new())),
         "hyperliquid" => Some(Box::new(Hyperliquid::new())),
         "binance" => Some(Box::new(Binance::new())),
@@ -149,13 +153,15 @@ pub fn venue(id: &str) -> Option<Box<dyn Venue>> {
 
 /// Every venue, in the order the app lists them.
 pub fn venues() -> Vec<Box<dyn Venue>> {
-    vec![Box::new(CoinGecko::new()), Box::new(Lighter::new()), Box::new(Hyperliquid::new()), Box::new(Binance::new()), Box::new(Okx::new())]
+    vec![Box::new(CoinGecko::new()), Box::new(Pacifica::new()), Box::new(Phoenix::new()), Box::new(Lighter::new()), Box::new(Hyperliquid::new()), Box::new(Binance::new()), Box::new(Okx::new())]
 }
 
 /// The display name of a venue id (the id itself when it is not one of ours).
 pub(crate) fn venue_name(id: &str) -> &str {
     match id {
         "solana" => "Solana DEX",
+        "pacifica" => "Pacifica",
+        "phoenix" => "Phoenix",
         "lighter" => "Lighter",
         "hyperliquid" => "Hyperliquid",
         "binance" => "Binance",
@@ -191,7 +197,7 @@ mod tests {
     #[test]
     fn venues_by_id() {
         let ids: Vec<&str> = venues().iter().map(|v| v.id()).collect();
-        assert_eq!(ids, ["solana", "lighter", "hyperliquid", "binance", "okx"]);
+        assert_eq!(ids, ["solana", "pacifica", "phoenix", "lighter", "hyperliquid", "binance", "okx"]);
         for id in ids {
             let v = venue(id).unwrap();
             assert_eq!(v.id(), id);
