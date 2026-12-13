@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailtest: backtest the Solana long tail, dead pools included</title>
+<meta name="description" content="A desktop strategy tester for Solana pools on the CoinGecko API. Long tail tests every pool born on one day, the ones that died too.">
+<meta property="og:title" content="Tailtest: backtest the Solana long tail, dead pools included">
+<meta property="og:description" content="Every Solana pool born on 1 Sep 2026: the 8 still alive made +116.7%. All 54 you could have bought lost 57.5%.">
+<meta property="og:image" content="https://tailtest.nerfdev.com/img/longtail.jpg">
+<meta property="og:url" content="https://tailtest.nerfdev.com/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+:root{--app:#060708;--pan:#101214;--rai:#1b1e21;--ln:#23272b;--ink:#f6f7f8;--mid:#b6bcc3;--low:#8b929a;--dim:#4a5057;--up:#3d9fff;--dn:#ff7145;--yel:#ffd02e;
+--font:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--app);color:var(--ink);font:400 16px/1.55 var(--font);-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+a{color:inherit;text-decoration:none}
+img,video{display:block;max-width:100%;height:auto}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+nav{position:sticky;top:0;z-index:10;background:rgba(6,7,8,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px;letter-spacing:-.01em}
+.brand img{width:28px;height:28px}
+nav .links{display:flex;gap:22px;margin-left:auto;font-size:14px;color:var(--mid)}
+nav .links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:9px;font-weight:600;font-size:14.5px;white-space:nowrap}
+.btn.y{background:var(--yel);color:#0a0b0d}
+.btn.y:hover{background:#ffdb5c}
+.btn.g{background:var(--rai);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ln)}
+.btn.g:hover{background:#24282c}
+.btn svg{width:16px;height:16px}
+header{padding:92px 0 40px}
+.kick{font:500 13px/1 var(--mono);color:var(--low);letter-spacing:.02em;margin-bottom:22px}
+h1{font-size:64px;line-height:1.04;letter-spacing:-.035em;font-weight:700;max-width:860px}
+h1 em{font-style:normal;color:var(--dn)}
+.lede{font-size:20px;color:var(--mid);max-width:700px;margin-top:24px}
+.ctas{display:flex;gap:12px;margin-top:34px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--low);margin-top:14px}
+.shot{margin-top:56px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--ln)}
+section{padding:96px 0;border-top:1px solid var(--ln)}
+h2{font-size:40px;line-height:1.1;letter-spacing:-.03em;font-weight:700;max-width:820px}
+.sub{font-size:18px;color:var(--mid);max-width:720px;margin-top:16px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:44px}
+.card{background:var(--pan);border:1px solid var(--ln);border-radius:14px;padding:28px}
+.card .lab{font-size:14px;color:var(--mid)}
+.big{font-size:76px;line-height:1;font-weight:700;letter-spacing:-.04em;margin:14px 0 10px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.card .what{font-size:15px;color:var(--mid)}
+.figs{display:flex;gap:28px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid var(--ln)}
+.figs div{font-size:13px;color:var(--low)}
+.figs b{display:block;font-size:19px;color:var(--ink);font-weight:600;margin-top:2px}
+.funnel{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
+.funnel .card{padding:22px}
+.funnel b{display:block;font-size:30px;font-weight:700;letter-spacing:-.02em}
+.funnel span{font-size:14px;color:var(--mid)}
+.strip{margin-top:16px}
+.strip .head{display:flex;align-items:center;gap:18px;font-size:14px;color:var(--mid);margin-bottom:18px;flex-wrap:wrap}
+.strip .head b{color:var(--ink);font-weight:600}
+.key{display:inline-flex;align-items:center;gap:7px}
+.key i{width:10px;height:10px;border-radius:2px;display:inline-block}
+#tip{margin-left:auto;font:500 13px var(--mono);color:var(--ink);min-height:18px}
+#bars{width:100%;height:260px;display:block}
+.rules{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:44px}
+.rules h3,.feat h3{font-size:18px;font-weight:650;letter-spacing:-.01em;margin-bottom:8px}
+.rules p,.feat p{color:var(--mid);font-size:15.5px}
+.num{font:600 13px var(--mono);color:var(--yel);margin-bottom:14px}
+.video{margin-top:40px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--ln);background:#000}
+.feats{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:44px}
+.feat{background:var(--pan);border:1px solid var(--ln);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.feat img{border-bottom:1px solid var(--ln);aspect-ratio:16/10;object-fit:cover;object-position:top left;width:100%}
+.feat .tx{padding:24px 26px 28px}
+table{width:100%;border-collapse:collapse;margin-top:40px;font-size:14.5px}
+th{text-align:left;color:var(--low);font-weight:500;font-size:13px;padding:0 16px 12px 0;border-bottom:1px solid var(--ln)}
+td{padding:14px 16px 14px 0;border-bottom:1px solid var(--ln);vertical-align:top;color:var(--mid)}
+td code{font:500 13px var(--mono);color:var(--ink);word-break:break-all}
+pre{background:var(--pan);border:1px solid var(--ln);border-radius:14px;padding:24px 26px;font:12.5px/1.7 var(--mono);color:var(--mid);overflow:auto}
+pre .k{color:#c79be8}pre .s{color:#b9cf84}pre .n{color:#e6b673}pre .f{color:#7cc4f5}
+.two{display:grid;grid-template-columns:.8fr 1.2fr;gap:48px;align-items:start;margin-top:44px}
+.two ul{list-style:none;display:grid;gap:16px}
+.two li{color:var(--mid);font-size:15.5px;padding-left:18px;position:relative}
+.two li:before{content:"";position:absolute;left:0;top:10px;width:7px;height:7px;border-radius:2px;background:var(--yel)}
+.two li b{color:var(--ink);font-weight:600}
+.end{text-align:center}
+.end h2{margin:0 auto}.end .sub{margin:16px auto 0}.end .ctas{justify-content:center}
+footer{border-top:1px solid var(--ln);padding:36px 0 48px;color:var(--low);font-size:14px}
+footer .wrap{display:flex;gap:24px;flex-wrap:wrap;align-items:center}
+footer a:hover{color:var(--ink)}
+footer .r{margin-left:auto}
+@media (max-width:860px){
+  h1{font-size:42px}h2{font-size:30px}.big{font-size:54px}
+  .pair,.rules,.feats,.two{grid-template-columns:1fr}
+  .funnel{grid-template-columns:1fr 1fr}
+  nav .links{display:none}nav .btn{margin-left:auto}
+  header{padding-top:56px}section{padding:64px 0}
+  #bars{height:200px}
+}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#"><img src="/icon.svg" alt="">Tailtest</a>
+  <div class="links"><a href="#longtail">Long tail</a><a href="#demo">Demo</a><a href="#features">What it does</a><a href="#coingecko">CoinGecko API</a><a href="https://github.com/tuantqse90/tailtest">GitHub</a></div>
+  <a class="btn y" href="https://github.com/tuantqse90/tailtest/releases/tag/v0.1.0">Download</a>
+</div></nav>
+
+<header><div class="wrap">
+  <div class="kick">STRATEGY TESTER FOR THE SOLANA LONG TAIL · DATA BY COINGECKO</div>
+  <h1>A backtest on the pools still trading has already thrown away <em>the ones that died.</em></h1>
+  <p class="lede">Tailtest tests a strategy on every Solana pool born on one day, the dead ones too. It also backtests any pool CoinGecko lists, with Python bots, real pool fees and slippage from the pool's own depth.</p>
+  <div class="ctas">
+    <a class="btn y" href="https://github.com/tuantqse90/tailtest/releases/tag/v0.1.0"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Download for macOS</a>
+    <a class="btn g" href="#demo"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.2-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5Z"/></svg>Watch the demo</a>
+    <a class="btn g" href="https://github.com/tuantqse90/tailtest"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 .2a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.4 7.4 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.8-3.6 4 .3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 .2Z"/></svg>Source on GitHub</a>
+  </div>
+  <p class="note">macOS on Apple silicon, Python inside. Open source, Apache 2.0. The first time, right-click the app and choose Open: it is not signed with an Apple Developer ID.</p>
+  <div class="shot"><img src="/img/longtail.jpg" alt="The Long tail screen of Tailtest: survivors +116.7%, the whole day -57.5%" width="2880" height="1800"></div>
+</div></header>
+
+<section id="longtail"><div class="wrap">
+  <div class="kick">LONG TAIL · POOLS BORN ON 1 SEP 2026 · BUY AND HOLD 30 DAYS · $1,000 EACH</div>
+  <h2>Same day, same strategy, two answers.</h2>
+  <p class="sub">CoinGecko's megafilter lists every Solana pool created on a day, including the ones that are worth nothing now. Tailtest buys each one the same way and shows the result twice: on the pools a test on today's tokens would see, and on all of them.</p>
+
+  <div class="pair">
+    <div class="card">
+      <div class="lab">What a test on today's survivors shows</div>
+      <div class="big up">+116.7%</div>
+      <div class="what">8 pools still alive today</div>
+      <div class="figs"><div>Profit<b class="up">+$9,336</b></div><div>Put in<b>$8,000</b></div><div>Median pool<b class="dn">−15.2%</b></div><div>Pools in profit<b>3 of 8</b></div></div>
+    </div>
+    <div class="card">
+      <div class="lab">What the whole day really paid</div>
+      <div class="big dn">−57.5%</div>
+      <div class="what">All 54 pools that could be bought, 46 of them dead today</div>
+      <div class="figs"><div>Profit<b class="dn">−$31,054</b></div><div>Median pool<b class="dn">−97.5%</b></div><div>Lost 90%+<b>31 of 54</b></div><div>Could not be sold<b class="dn">−$27,136</b></div></div>
+    </div>
+  </div>
+
+  <div class="funnel">
+    <div class="card"><b>1,971</b><span>Solana pools born that day</span></div>
+    <div class="card"><b>1,224</b><span>traded $10,000 or more on day one</span></div>
+    <div class="card"><b>1,170</b><span>of those never traded again: nothing to buy at hour 24</span></div>
+    <div class="card"><b>54</b><span>could be bought, and were</span></div>
+  </div>
+
+  <div class="card strip">
+    <div class="head"><b>Every pool bought, best to worst</b><span class="key"><i style="background:var(--up)"></i>Alive today</span><span class="key"><i style="background:var(--dim)"></i>Dead today</span><span id="tip">Point at a bar</span></div>
+    <svg id="bars" role="img" aria-label="54 bars, one per pool, return from +700% down to -100%"></svg>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="kick">THE RULES THAT KEEP THE NUMBER HONEST</div>
+  <h2>A long tail test lies easily. These four rules stop it.</h2>
+  <p class="sub">The first run said the day returned six thousand times the money. One $15 swap had moved a dead pool's price 7.5 million times. Each rule below has its own test in the code.</p>
+  <div class="rules">
+    <div class="card"><div class="num">01</div><h3>A dust swap does not set a price</h3><p>An hour with less than $100 traded stands flat at the previous close. A pool cannot be marked up by one tiny trade nobody could have sold into.</p></div>
+    <div class="card"><div class="num">02</div><h3>You sell no more than the pool traded</h3><p>At the end the exit is capped by the pool's USD volume of its last 24 hours. The rest of the position is counted as stuck and worth nothing.</p></div>
+    <div class="card"><div class="num">03</div><h3>Picked on what was known then</h3><p>Pools are chosen by their first day's volume only. The buy is the close of the first hour from hour 24 on with $100 or more traded, never a price seen later.</p></div>
+    <div class="card"><div class="num">04</div><h3>Pools you could not buy are counted apart</h3><p>A pool that never traded after its first day had nothing to buy, so it is left out of both figures and shown on its own line instead.</p></div>
+  </div>
+</div></section>
+
+<section id="demo"><div class="wrap">
+  <div class="kick">DEMO · 2 MIN 38 S</div>
+  <h2>The whole app in under three minutes.</h2>
+  <p class="sub">Long tail, a pool search that keeps dead pools, hourly candles, a bot report priced at the pool's depth, the Solana perp venues, and your own CoinGecko key in Settings.</p>
+  <div class="video"><video src="/demo.mp4" poster="/img/poster.jpg" controls preload="none" playsinline width="1440" height="900"></video></div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <div class="kick">WHAT IT DOES</div>
+  <h2>A strategy tester built for pools, not only for majors.</h2>
+  <div class="feats">
+    <div class="feat"><img src="/img/solana-search.jpg" alt="Search for Solana pools" loading="eager"><div class="tx"><h3>Any Solana pool, dead ones included</h3><p>Search by token name, pair, token address or pool address. CoinGecko keeps pools after they die, so you can test the ones nobody talks about any more.</p></div></div>
+    <div class="feat"><img src="/img/solana-chart.jpg" alt="Hourly candles of a Solana pool" loading="eager"><div class="tx"><h3>Candles back to the pool's first hour</h3><p>1 minute to 1 day from CoinGecko's on-chain OHLCV. An hour with no trade is a flat bar, not a gap, so a 140-bar average still spans 140 hours.</p></div></div>
+    <div class="feat"><img src="/img/solana-report.jpg" alt="A bot report with pool-depth cost" loading="eager"><div class="tx"><h3>Slippage from the pool's own depth</h3><p>The report reads the pool's liquidity and fee from CoinGecko and prices your trade size on it: $10,000 in the $3.2M WIF/SOL pool moves it about 0.62%, in a $50k pool about 40%.</p></div></div>
+    <div class="feat"><img src="/img/code.jpg" alt="A Python bot in the code editor" loading="eager"><div class="tx"><h3>Bots are plain Python files</h3><p>140 indicators, stops, takes, fees, funding and leverage. Optimise the parameters, replay a test bar by bar, then paper trade the same file. On order book venues, True fill replays the bot's orders through Monte's order book simulator.</p></div></div>
+    <div class="feat"><img src="/img/longtail-pools.jpg" alt="Every pool of the day in one table" loading="eager"><div class="tx"><h3>Every pool of the day, one row each</h3><p>Day-one volume, liquidity today, alive or dead, worst drop and the result, for the pools bought or for all 1,224. Sort by result or by the busiest first day.</p></div></div>
+    <div class="feat"><img src="/img/perps.jpg" alt="Pacifica markets in Add data" loading="eager"><div class="tx"><h3>Solana perps too: Pacifica and Phoenix</h3><p>The market list comes from CoinGecko's derivatives data. Candles and hourly funding come from each venue, so a perp test pays the funding it would have paid.</p></div></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="kick">A BOT</div>
+  <div class="two">
+    <div>
+      <h2>Ten lines, and the report tells you if you can trust it.</h2>
+      <p class="sub">Write the bot in the app's editor or in your own. The report checks it on days it never saw, against simply holding, and on enough trades to mean something.</p>
+    </div>
+<pre><span class="k">from</span> tailtest <span class="k">import</span> Bot, Param, ema, cross_up, cross_down
+
+<span class="k">class</span> <span class="f">MaCross</span>(Bot):
+    fast = Param(<span class="n">15</span>, <span class="n">5</span>, <span class="n">60</span>)
+    slow = Param(<span class="n">140</span>, <span class="n">40</span>, <span class="n">260</span>)
+    stop = Param(<span class="s">"2%"</span>)
+    take = Param(<span class="s">"4%"</span>)
+
+    <span class="k">def</span> <span class="f">on_bar</span>(self, bar):
+        fast, slow = ema(self.fast), ema(self.slow)
+        <span class="k">if</span> cross_up(fast, slow):
+            self.close()
+            self.buy(self.cash, stop=self.stop, take=self.take)
+        <span class="k">if</span> cross_down(fast, slow):
+            self.close()
+            self.sell(self.cash, stop=self.stop, take=self.take)</pre>
+  </div>
+</div></section>
+
+<section id="coingecko"><div class="wrap">
+  <div class="kick">HOW THE COINGECKO API IS USED</div>
+  <h2>Every Solana number in the app comes from CoinGecko.</h2>
+  <p class="sub">Bring your own key in Settings. It stays on your Mac, in the app's data folder, and is sent to CoinGecko only. The app shows its last four characters, nothing more.</p>
+  <table>
+    <tr><th>Endpoint</th><th>What Tailtest does with it</th></tr>
+    <tr><td><code>/onchain/pools/megafilter</code></td><td>Long tail: every Solana pool created on one day, dead ones included, about 2,000 a day (paid key)</td></tr>
+    <tr><td><code>/onchain/networks/solana/pools/{address}/ohlcv/{minute,hour,day}</code></td><td>The candles, paged back to the pool's first day</td></tr>
+    <tr><td><code>/onchain/networks/solana/pools/{address}</code></td><td>When a pool was created, its liquidity and fee today: where a download starts and what a trade costs</td></tr>
+    <tr><td><code>/onchain/search/pools</code></td><td>The search box: token, pair, token address or pool address</td></tr>
+    <tr><td><code>/onchain/networks/solana/pools</code></td><td>The market list: the busiest Solana pools, one per pair</td></tr>
+    <tr><td><code>/derivatives/exchanges/{pacifica,phoenix}</code></td><td>The perpetuals of the two Solana perp venues, with price, funding, open interest and volume</td></tr>
+  </table>
+</div></section>
+
+<section class="end"><div class="wrap">
+  <h2>Test the pools that died before you trust the ones that lived.</h2>
+  <p class="sub">Free and open source. Built for Long Tail, the CoinGecko API × Superteam hackathon on Solana.</p>
+  <div class="ctas">
+    <a class="btn y" href="https://github.com/tuantqse90/tailtest/releases/tag/v0.1.0">Download for macOS</a>
+    <a class="btn g" href="https://github.com/tuantqse90/tailtest">Read the code</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <a class="brand" href="#"><img src="/icon.svg" alt="">Tailtest</a>
+  <span>Market data by <a href="https://www.coingecko.com/en/api"><b style="color:var(--ink)">CoinGecko</b></a></span>
+  <span>Order book simulation by Monte</span>
+  <span class="r"><a href="https://github.com/tuantqse90/tailtest">GitHub</a> · Apache 2.0</span>
+</div></footer>
+
+<script>
+const P = [["WYNX/SOL · Pumpswap",7.0025,1],["RETARDIO/SOL · Pumpswap",4.1822,1],["KRABBY/SOL · Pumpswap",0.8573,1],["FLR/USDC · Raydium CLMM",-0.0154,1],["RED/SOL · Pumpswap",-0.1843,0],["GPRO/SOL · Raydium CLMM",-0.2205,0],["VIDAX/SOL · Raydium CLMM",-0.2667,0],["SHREK/SOL · Pumpswap",-0.2894,1],["FUKYEAH/SOL · Pumpswap",-0.5173,0],["MBS/SOL · Pumpswap",-0.53,0],["ARC/SOL · Pumpswap",-0.6429,0],["GPRO/SOL · Meteora",-0.6809,0],["SOLCAT/SOL · Pumpswap",-0.737,1],["GPRO/GPRO · Raydium CLMM",-0.7408,0],["NEHO/SOL · Pumpswap",-0.7925,0],["SNP500/SOL · Pumpswap",-0.8167,0],["WOJAK/SOL · Raydium Launchlab",-0.8243,0],["HYPE/USDC · Raydium CLMM",-0.8321,1],["NEAR/USDC · Raydium CLMM",-0.8322,1],["GAMESTONK/SOL · Pumpswap",-0.8431,0],["QCAT/SOL · Pumpswap",-0.8481,0],["MARKET/GPRO · Raydium CLMM",-0.8541,0],["MOBI/SOL · Pumpswap",-0.8759,0],["CHARLESTONAI/SOL · Pumpswap",-0.9261,0],["WOFI/SOL · Pumpswap",-0.9345,0],["VIDAX/SOL · Orca",-0.9659,0],["FINE/SOL · Pumpswap",-0.9722,0],["CTO/VIDAX · Raydium CLMM",-0.977,0],["DICKBUTT/SOL · Pumpswap",-0.9828,0],["NXTME/SOL · Pumpswap",-0.9969,0],["PIG/SOL · Pumpswap",-0.9979,0],["TESTICLES/SOL · Pumpswap",-0.9994,0],["GTA/SOL · Pumpswap",-0.9995,0],["KICK/SOL · Pump Fun",-0.9995,0],["ADDOG/SOL · Pumpswap",-0.9996,0],["LOM/SOL · Pumpswap",-1.0,0],["LITTLE/SOL · Pumpswap",-1.0,0],["10KK/SOL · Pumpswap",-1.0,0],["GPRO/SOL · Pumpswap",-1.0,0],["SNP500/SOL · Pumpswap",-1.0,0],["MEBBI/SOL · Pumpswap",-1.0,0],["ASSDAQ/SOL · Pumpswap",-1.0,0],["WOFI/SOL · Pumpswap",-1.0,0],["RST/USDC · Pumpswap",-1.0,0],["RUBERT/SOL · Pumpswap",-1.0,0],["MAME/SOL · Pumpswap",-1.0,0],["QCAT/SOL · Pumpswap",-1.0,0],["BITCOIN/SOL · Pump Fun",-1.0,0],["TED/SOL · Pump Fun",-1.0,0],["NUDES/SOL · Pumpswap",-1.0,0],["JEET/SOL · Pump Fun",-1.0,0],["INSANE/SOL · Pumpswap",-1.0,0],["STAY/SOL · Pump Fun",-1.0,0],["SPACEX/SOL · Pumpswap",-1.0,0]];
+const svg = document.getElementById('bars'), tip = document.getElementById('tip');
+const NS = 'http://www.w3.org/2000/svg';
+function pct(r){ return (r >= 0 ? '+' : '−') + Math.abs(r * 100).toFixed(1) + '%'; }
+function draw(){
+  const W = svg.clientWidth, H = svg.clientHeight; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = '';
+  const hi = Math.max(...P.map(p => p[1])), lo = -1, pad = 18;
+  // a square-root scale, so a +700% pool and a -100% pool both stay readable
+  const f = v => Math.sign(v) * Math.sqrt(Math.abs(v));
+  const top = f(hi), bot = f(lo), y = v => pad + (top - f(v)) / (top - bot) * (H - pad * 2);
+  const z = y(0), gap = 2, bw = (W - gap * (P.length - 1)) / P.length;
+  const base = document.createElementNS(NS, 'line'); base.setAttribute('x1', 0); base.setAttribute('x2', W); base.setAttribute('y1', z); base.setAttribute('y2', z); base.setAttribute('stroke', '#2c3136'); svg.appendChild(base);
+  P.forEach((p, i) => {
+    const x = i * (bw + gap), y1 = y(p[1]), h = Math.max(2, Math.abs(y1 - z));
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', x); r.setAttribute('width', Math.max(1, bw)); r.setAttribute('rx', Math.min(3, bw / 3));
+    r.setAttribute('y', p[1] >= 0 ? z - h : z); r.setAttribute('height', h);
+    r.setAttribute('fill', p[2] ? '#3d9fff' : '#4a5057');
+    const hit = document.createElementNS(NS, 'rect');
+    hit.setAttribute('x', x - gap / 2); hit.setAttribute('width', bw + gap); hit.setAttribute('y', 0); hit.setAttribute('height', H); hit.setAttribute('fill', 'transparent');
+    hit.addEventListener('mouseenter', () => { r.setAttribute('fill', p[2] ? '#6fb7ff' : '#8b929a'); tip.textContent = `${p[0]} · ${p[2] ? 'alive' : 'dead'} · ${pct(p[1])}`; });
+    hit.addEventListener('mouseleave', () => { r.setAttribute('fill', p[2] ? '#3d9fff' : '#4a5057'); tip.textContent = 'Point at a bar'; });
+    svg.appendChild(r); svg.appendChild(hit);
+  });
+  const lab = (t, yy, anchor, xx) => { const e = document.createElementNS(NS, 'text'); e.textContent = t; e.setAttribute('x', xx); e.setAttribute('y', yy); e.setAttribute('text-anchor', anchor); e.setAttribute('fill', '#8b929a'); e.setAttribute('font-size', 12); e.setAttribute('font-family', 'ui-monospace, SF Mono, Menlo, monospace'); svg.appendChild(e); };
+  lab('Best ' + pct(hi), 13, 'start', 0); lab('Worst −100%', H - 3, 'end', W);
+}
+draw(); addEventListener('resize', draw);
+</script>
+</body>
+</html>

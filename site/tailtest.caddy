@@ -1,0 +1,14 @@
+# tailtest — static landing of Tailtest (github.com/tuantqse90/tailtest, site/). rsync site/public/ -> /opt/tailtest-site
+tailtest.nerfdev.com {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	@media path *.jpg *.mp4 *.svg
+	header @media Cache-Control "public, max-age=86400"
+	root * /opt/tailtest-site
+	file_server
+}
