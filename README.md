@@ -14,14 +14,16 @@ and pay the pool fee, the slippage and the exit you could never make.
 [![Tests: 148 passing](https://img.shields.io/badge/tests-148%20passing-2ea043)](#tests)
 
 **[Website](https://tailtest.nerfdev.com)** ·
-**[Demo video, 2 min 53 s](https://github.com/tuantqse90/tailtest/releases/download/v0.1.0/Tailtest-demo.mp4)** ·
+**[Demo video on YouTube, 2 min 53 s](https://youtu.be/gHphi6UtpyI)** ·
 **[Download for macOS](https://github.com/tuantqse90/tailtest/releases/tag/v0.1.0)** ·
 **[How CoinGecko is used](#how-the-coingecko-api-is-used)**
 
 Built for [Long Tail](https://superteam.fun/earn/hackathon/long-tail), the CoinGecko API x Superteam hackathon on Solana.
 Track: **Trading & Financial Markets**.
 
-<a href="https://github.com/tuantqse90/tailtest/releases/download/v0.1.0/Tailtest-demo.mp4"><img src="docs/img/demo.jpg" alt="Watch the demo: a bot on the WIF / SOL pool, in Tailtest" width="880"></a>
+<a href="https://youtu.be/gHphi6UtpyI"><img src="docs/img/demo.jpg" alt="Watch the demo on YouTube: a bot on the WIF / SOL pool, in Tailtest" width="880"></a>
+
+[Watch on YouTube](https://youtu.be/gHphi6UtpyI) · [or download the video file](https://github.com/tuantqse90/tailtest/releases/download/v0.1.0/Tailtest-demo.mp4)
 
 </div>
 
