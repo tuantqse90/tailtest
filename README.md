@@ -209,23 +209,21 @@ sequenceDiagram
 ### Long tail: one strategy on every pool of a day
 
 ```mermaid
-flowchart TB
-  A["CoinGecko megafilter<br/>every Solana pool created that UTC day"] --> B["Candles of each pool<br/>from birth to day one + holding time<br/>8 at a time, kept on disk"]
-  B --> C{"Traded $10k+<br/>in its first 24 h?"}
-  C -->|no| Q["skipped: quiet"]
-  C -->|yes| D["Busy on day one<br/>what a trader could list the next morning"]
-  D --> E["Clean the bars<br/>an hour under $100 stands flat at the last close"]
-  E --> F{"Traded at all<br/>from hour 24?"}
-  F -->|no| N["never traded again<br/>counted apart, not bought"]
-  F -->|yes| G["Buy at the first real hour from hour 24<br/>hold, or run your Python bot"]
-  G --> H["Sell at the end, no more than<br/>the pool traded in its last 24 h"]
-  H --> I["Split by liquidity today<br/>alive at $10k+, else dead"]
-  I --> J["Survivors only"]
-  I --> K["Whole day"]
+flowchart LR
+  A["CoinGecko megafilter<br/>every Solana pool<br/>born that UTC day"] --> B["Candles of each pool<br/>from birth, hourly<br/>dust hours flat"]
+  B --> C{"$10k+ traded<br/>on day one?"}
+  C -->|no| Q["quiet:<br/>skipped"]
+  C -->|yes| E{"traded again<br/>from hour 24?"}
+  E -->|no| N["never traded again:<br/>counted apart"]
+  E -->|yes| G["Buy at the first real hour<br/>hold, or run your bot"]
+  G --> H["Sell at the end<br/>capped by the last<br/>24 h traded"]
+  H --> J["Survivors only<br/>liquidity today $10k+"]
+  H --> K["The whole day"]
 ```
 
-Whether a pool survived is used only for the split, never to decide whether it is bought. The code and its tests
-are in `crates/host/src/cmd/tail.rs`.
+Candles are fetched 8 pools at a time and kept on disk, so a second strategy on the same day runs in seconds. An
+hour under $100 traded stands flat at the last close. Whether a pool survived is used only for the split, never to
+decide whether it is bought. The code and its tests are in `crates/host/src/cmd/tail.rs`.
 
 ### How a test runs
 
