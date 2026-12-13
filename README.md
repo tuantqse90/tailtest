@@ -208,9 +208,7 @@ became Tailtest, and the Solana lane was added on 13 Dec:
 | | |
 | --- | --- |
 | ![Code](docs/img/code.jpg) | ![Report](docs/img/report.jpg) |
-| A bot and the test of that very code, side by side | The Report: net after fees and funding, the four checks, days kept unseen |
-
-![True fill: a test's orders priced again on the recorded order book](docs/img/true-fill.jpg)
+| A bot and the test of that very code, side by side: MaCross on the WIF / SOL pool | The Report: net after the pool fee and slippage, the four checks, days kept unseen, the pool's depth from CoinGecko |
 
 ## Screens
 
@@ -272,7 +270,7 @@ write bots on candles:
   prices nothing itself.
 - Monte is used as a library, unmodified, pinned at one commit in `crates/fill/Cargo.toml` (`monte-simulator`,
   `monte-core`, `monte-engine`, `monte-execution`, `monte-feed`). One file drives it: `crates/fill/src/sim.rs`.
-- What Tailtest adds around it: candles and funding from four venues kept on your disk, a bar engine with stops, takes,
+- What Tailtest adds around it: candles and funding from seven venues kept on your disk, a bar engine with stops, takes,
   fees, funding and leverage, 140 indicators, bots as plain Python files, the tester's screens, paper trading, and the
   recorder that turns a venue's public stream into the recording Monte replays.
 
@@ -308,7 +306,8 @@ flowchart TB
   live --> fill
   fill --> monte["Monte<br/>order book simulator"]
 
-  data -->|"HTTPS, public data"| venues[("Lighter, Hyperliquid,<br/>Binance, OKX")]
+  data -->|"HTTPS"| cg[("CoinGecko API<br/>Solana pools, perp tickers")]
+  data -->|"HTTPS, public data"| venues[("Pacifica, Phoenix, Lighter,<br/>Hyperliquid, Binance, OKX")]
   live -->|"WebSocket, public data"| venues
   host --> disk[("The app's data folder")]
   data --> disk
@@ -597,7 +596,7 @@ docs/img/     the pictures of this page
 
 - Solana pools come from the CoinGecko API (`pro-api.coingecko.com` with a key, `api.geckoterminal.com` without).
   The key is sent to CoinGecko's own hosts only and is never written anywhere by the app.
-- The app talks to the four perp venues' **public** market data endpoints (HTTPS for candles and funding, WebSocket for
+- The app talks to the perp venues' **public** market data endpoints (Pacifica, Phoenix, Lighter, Hyperliquid, Binance, OKX; HTTPS for candles and funding, WebSocket for
   the live book), to OKX's public files for a past day's order book, and to Tailtest's archive for old Hyperliquid
   candles (`GET https://api.getchord.xyz/v1/hl/candles`, no key). Nothing else.
 - No account is needed, and the only key is CoinGecko's, which is optional. An account, if you make one, is a name and a key kept in the
