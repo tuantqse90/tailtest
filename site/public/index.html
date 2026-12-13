@@ -12,185 +12,224 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <style>
-:root{--app:#060708;--pan:#101214;--rai:#1b1e21;--ln:#23272b;--ink:#f6f7f8;--mid:#b6bcc3;--low:#8b929a;--dim:#4a5057;--up:#3d9fff;--dn:#ff7145;--yel:#ffd02e;
+:root{--app:#060708;--pan:#0e1012;--rai:#17191c;--ln:#212529;--ln2:#2c3136;--ink:#f6f7f8;--mid:#b6bcc3;--low:#8b929a;--dim:#4a5057;--up:#3d9fff;--dn:#ff7145;--yel:#ffd02e;
 --font:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
 *{box-sizing:border-box;margin:0;padding:0}
-html{background:var(--app);color:var(--ink);font:400 16px/1.55 var(--font);-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+html{background:var(--app);color:var(--ink);font:400 16px/1.55 var(--font);-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 img,video{display:block;max-width:100%;height:auto}
-.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
-nav{position:sticky;top:0;z-index:10;background:rgba(6,7,8,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
-nav .wrap{display:flex;align-items:center;gap:28px;height:60px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 32px}
+.kick{font:500 12.5px/1 var(--mono);color:var(--low);letter-spacing:.06em;text-transform:uppercase}
+.kick b{color:var(--yel);font-weight:500}
+
+nav{position:fixed;inset:0 0 auto 0;z-index:20;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+nav.on{background:rgba(6,7,8,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-color:var(--ln)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:64px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:17px;letter-spacing:-.01em}
 .brand img{width:28px;height:28px}
-nav .links{display:flex;gap:22px;margin-left:auto;font-size:14px;color:var(--mid)}
+nav .links{display:flex;gap:24px;margin-left:auto;font-size:14px;color:var(--mid)}
 nav .links a:hover{color:var(--ink)}
-.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:9px;font-weight:600;font-size:14.5px;white-space:nowrap}
-.btn.y{background:var(--yel);color:#0a0b0d}
-.btn.y:hover{background:#ffdb5c}
-.btn.g{background:var(--rai);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ln)}
-.btn.g:hover{background:#24282c}
-.btn svg{width:16px;height:16px}
-header{padding:92px 0 40px}
-.kick{font:500 13px/1 var(--mono);color:var(--low);letter-spacing:.02em;margin-bottom:22px}
-h1{font-size:64px;line-height:1.04;letter-spacing:-.035em;font-weight:700;max-width:860px}
-h1 em{font-style:normal;color:var(--dn)}
-.lede{font-size:20px;color:var(--mid);max-width:700px;margin-top:24px}
-.ctas{display:flex;gap:12px;margin-top:34px;flex-wrap:wrap}
-.note{font-size:13px;color:var(--low);margin-top:14px}
-.shot{margin-top:56px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--ln)}
-section{padding:96px 0;border-top:1px solid var(--ln)}
-h2{font-size:40px;line-height:1.1;letter-spacing:-.03em;font-weight:700;max-width:820px}
-.sub{font-size:18px;color:var(--mid);max-width:720px;margin-top:16px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:44px}
-.card{background:var(--pan);border:1px solid var(--ln);border-radius:14px;padding:28px}
-.card .lab{font-size:14px;color:var(--mid)}
-.big{font-size:76px;line-height:1;font-weight:700;letter-spacing:-.04em;margin:14px 0 10px}
+.btn{display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 20px;border-radius:10px;font-weight:600;font-size:15px;white-space:nowrap;transition:background .15s,transform .15s}
+.btn:active{transform:translateY(1px)}
+.btn.y{background:var(--yel);color:#0a0b0d}.btn.y:hover{background:#ffdb5c}
+.btn.g{background:var(--rai);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ln2)}.btn.g:hover{background:#202327}
+.btn svg{width:16px;height:16px;flex:none}
+nav .btn{height:38px;padding:0 16px;font-size:14px}
+
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:120px 0 72px;position:relative;overflow:hidden}
+#field{position:absolute;inset:0;width:100%;height:100%;opacity:.6;pointer-events:none}
+.hero .wrap{position:relative;width:100%}
+.hero h1{font-size:clamp(44px,7vw,100px);line-height:.98;letter-spacing:-.045em;font-weight:750;max-width:1120px;margin-top:26px}
+.hero h1 span{color:var(--low)}
+.versus{display:grid;grid-template-columns:1fr auto 1fr;margin-top:56px;border:1px solid var(--ln);border-radius:18px;background:rgba(14,16,18,.84);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);max-width:1000px}
+.versus > div{padding:30px 34px}
+.versus .vs{display:flex;align-items:center;font:500 12px var(--mono);color:var(--low);border-left:1px solid var(--ln);border-right:1px solid var(--ln);writing-mode:vertical-rl;letter-spacing:.2em;padding:0 10px}
+.versus .lab{font-size:14px;color:var(--mid)}
+.versus .n{font-size:clamp(48px,6vw,84px);font-weight:750;letter-spacing:-.045em;line-height:1;margin:12px 0 10px;font-variant-numeric:tabular-nums}
+.versus .what{font-size:14px;color:var(--low)}
 .up{color:var(--up)}.dn{color:var(--dn)}
-.card .what{font-size:15px;color:var(--mid)}
-.figs{display:flex;gap:28px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid var(--ln)}
-.figs div{font-size:13px;color:var(--low)}
-.figs b{display:block;font-size:19px;color:var(--ink);font-weight:600;margin-top:2px}
-.funnel{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
-.funnel .card{padding:22px}
-.funnel b{display:block;font-size:30px;font-weight:700;letter-spacing:-.02em}
-.funnel span{font-size:14px;color:var(--mid)}
-.strip{margin-top:16px}
-.strip .head{display:flex;align-items:center;gap:18px;font-size:14px;color:var(--mid);margin-bottom:18px;flex-wrap:wrap}
-.strip .head b{color:var(--ink);font-weight:600}
-.key{display:inline-flex;align-items:center;gap:7px}
-.key i{width:10px;height:10px;border-radius:2px;display:inline-block}
-#tip{margin-left:auto;font:500 13px var(--mono);color:var(--ink);min-height:18px}
-#bars{width:100%;height:260px;display:block}
-.rules{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:44px}
-.rules h3,.feat h3{font-size:18px;font-weight:650;letter-spacing:-.01em;margin-bottom:8px}
-.rules p,.feat p{color:var(--mid);font-size:15.5px}
-.num{font:600 13px var(--mono);color:var(--yel);margin-bottom:14px}
-.video{margin-top:40px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--ln);background:#000}
-.feats{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:44px}
-.feat{background:var(--pan);border:1px solid var(--ln);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
-.feat img{border-bottom:1px solid var(--ln);aspect-ratio:16/10;object-fit:cover;object-position:top left;width:100%}
-.feat .tx{padding:24px 26px 28px}
-table{width:100%;border-collapse:collapse;margin-top:40px;font-size:14.5px}
-th{text-align:left;color:var(--low);font-weight:500;font-size:13px;padding:0 16px 12px 0;border-bottom:1px solid var(--ln)}
-td{padding:14px 16px 14px 0;border-bottom:1px solid var(--ln);vertical-align:top;color:var(--mid)}
-td code{font:500 13px var(--mono);color:var(--ink);word-break:break-all}
-pre{background:var(--pan);border:1px solid var(--ln);border-radius:14px;padding:24px 26px;font:12.5px/1.7 var(--mono);color:var(--mid);overflow:auto}
+.ctas{display:flex;gap:12px;margin-top:40px;flex-wrap:wrap;align-items:center}
+.note{font-size:13px;color:var(--low);margin-top:16px;max-width:640px}
+.scrollhint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font:500 11.5px var(--mono);color:var(--low);letter-spacing:.14em;display:flex;flex-direction:column;align-items:center;gap:10px}
+.scrollhint i{width:1px;height:34px;background:linear-gradient(var(--low),transparent);animation:drip 1.8s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+.story{position:relative;border-top:1px solid var(--ln)}
+.sticky{position:sticky;top:0;height:100vh;overflow:hidden}
+#story{width:100%;height:100%;display:block}
+#tip{position:absolute;pointer-events:none;background:var(--rai);border:1px solid var(--ln2);border-radius:8px;padding:7px 10px;font:500 12.5px var(--mono);white-space:nowrap;opacity:0;transition:opacity .12s;z-index:2}
+.steps{position:relative;margin-top:-100vh;z-index:1;pointer-events:none}
+.step{height:100vh;display:flex;align-items:center}
+.step .card{width:min(420px,38vw);pointer-events:auto;opacity:.16;transition:opacity .4s}
+.step.on .card{opacity:1}
+.step .num{font:500 12.5px var(--mono);color:var(--yel);margin-bottom:18px;letter-spacing:.06em}
+.step h2{font-size:clamp(28px,3.1vw,42px);line-height:1.08;letter-spacing:-.03em;font-weight:720}
+.step h2 em{font-style:normal;color:var(--yel)}
+.step p{color:var(--mid);font-size:16.5px;margin-top:16px}
+.step .big{font-size:clamp(56px,6.6vw,96px);font-weight:750;letter-spacing:-.05em;line-height:1;margin-top:18px;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;margin-top:18px;font-size:13.5px;color:var(--mid);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+section{padding:120px 0;border-top:1px solid var(--ln)}
+h2.t{font-size:clamp(32px,4vw,52px);line-height:1.05;letter-spacing:-.035em;font-weight:720;max-width:900px;margin-top:18px}
+.sub{font-size:18px;color:var(--mid);max-width:720px;margin-top:18px}
+.rules{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:56px;background:var(--ln);border:1px solid var(--ln);border-radius:18px;overflow:hidden}
+.rule{background:var(--app);padding:30px 26px 34px;transition:background .2s}
+.rule:hover{background:var(--pan)}
+.rule .idx{font:500 12.5px var(--mono);color:var(--yel)}
+.rule h3{font-size:18px;font-weight:650;letter-spacing:-.01em;margin:44px 0 10px;line-height:1.25}
+.rule p{color:var(--mid);font-size:14.5px}
+.frame{border-radius:16px;overflow:hidden;border:1px solid var(--ln2);background:#000;box-shadow:0 40px 80px -40px rgba(0,0,0,.9)}
+.video{margin-top:48px;position:relative}
+.video video{width:100%}
+.play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,7,8,.35);cursor:pointer;border:0;color:var(--ink);transition:background .2s}
+.play:hover{background:rgba(6,7,8,.15)}
+.play span{display:inline-flex;align-items:center;gap:12px;background:var(--yel);color:#0a0b0d;font-weight:650;font-size:16px;height:56px;padding:0 26px;border-radius:12px}
+.play svg{width:18px;height:18px}
+
+.show{display:grid;grid-template-columns:340px 1fr;gap:40px;margin-top:56px;align-items:start}
+.tabs{display:grid;gap:4px}
+.tab{text-align:left;background:none;border:0;color:var(--mid);font:inherit;padding:18px 20px 18px 22px;border-radius:12px;cursor:pointer;position:relative;transition:background .15s;overflow:hidden}
+.tab:hover{background:var(--pan)}
+.tab b{display:block;color:var(--ink);font-weight:620;font-size:16px}
+.tab small{display:block;max-height:0;opacity:0;overflow:hidden;font-size:14px;line-height:1.5;color:var(--mid);transition:max-height .35s,opacity .35s,margin .35s}
+.tab.on{background:var(--pan);box-shadow:inset 0 0 0 1px var(--ln2)}
+.tab.on small{max-height:120px;opacity:1;margin-top:6px}
+.tab .bar{position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--yel);transform:scaleY(0);transform-origin:top}
+.tab.on .bar{transform:scaleY(1);transition:transform 7s linear}
+.stage{position:sticky;top:96px}
+.chrome{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;background:#0c0d0f;border-bottom:1px solid var(--ln)}
+.chrome i{width:11px;height:11px;border-radius:50%;background:#2a2e33}
+.chrome span{margin-left:10px;font:500 12px var(--mono);color:var(--low)}
+.shots{position:relative;aspect-ratio:16/10}
+.shots img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top left;opacity:0;transition:opacity .45s}
+.shots img.on{opacity:1}
+
+.two{display:grid;grid-template-columns:.85fr 1.15fr;gap:56px;align-items:center}
+pre{background:var(--pan);border:1px solid var(--ln2);border-radius:16px;padding:26px 28px;font:13px/1.75 var(--mono);color:var(--mid);overflow:auto}
 pre .k{color:#c79be8}pre .s{color:#b9cf84}pre .n{color:#e6b673}pre .f{color:#7cc4f5}
-.two{display:grid;grid-template-columns:.8fr 1.2fr;gap:48px;align-items:start;margin-top:44px}
-.two ul{list-style:none;display:grid;gap:16px}
-.two li{color:var(--mid);font-size:15.5px;padding-left:18px;position:relative}
-.two li:before{content:"";position:absolute;left:0;top:10px;width:7px;height:7px;border-radius:2px;background:var(--yel)}
-.two li b{color:var(--ink);font-weight:600}
-.end{text-align:center}
-.end h2{margin:0 auto}.end .sub{margin:16px auto 0}.end .ctas{justify-content:center}
+.endpoints{margin-top:52px;border:1px solid var(--ln);border-radius:18px;overflow:hidden}
+.ep{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;padding:20px 26px;border-top:1px solid var(--ln);align-items:baseline;transition:background .15s}
+.ep:first-child{border-top:0}
+.ep code{font:500 13.5px var(--mono);color:var(--ink);word-break:break-all}
+.ep code em{font-style:normal;color:var(--low)}
+.ep span{color:var(--mid);font-size:15px}
+.ep:hover{background:var(--pan)}
+.end{text-align:center;padding:160px 0}
+.end h2.t{margin:18px auto 0;font-size:clamp(36px,5vw,68px)}
+.end .sub{margin:20px auto 0}
+.end .ctas{justify-content:center}
 footer{border-top:1px solid var(--ln);padding:36px 0 48px;color:var(--low);font-size:14px}
 footer .wrap{display:flex;gap:24px;flex-wrap:wrap;align-items:center}
 footer a:hover{color:var(--ink)}
 footer .r{margin-left:auto}
-@media (max-width:860px){
-  h1{font-size:42px}h2{font-size:30px}.big{font-size:54px}
-  .pair,.rules,.feats,.two{grid-template-columns:1fr}
-  .funnel{grid-template-columns:1fr 1fr}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+
+@media (max-width:900px){
+  .wrap{padding:0 20px}
   nav .links{display:none}nav .btn{margin-left:auto}
-  header{padding-top:56px}section{padding:64px 0}
-  #bars{height:200px}
+  .versus{grid-template-columns:1fr}.versus .vs{writing-mode:horizontal-tb;border:0;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);padding:8px 34px}
+  .step{align-items:flex-end;padding-bottom:6vh}
+  .step .card{width:100%;background:rgba(14,16,18,.94);border:1px solid var(--ln);border-radius:16px;padding:22px;opacity:0}
+  .step .big{font-size:56px}
+  .rules{grid-template-columns:1fr 1fr}
+  .show,.two{grid-template-columns:1fr}
+  .stage{position:relative;top:0;order:-1}
+  .ep{grid-template-columns:1fr;gap:6px}
+  section{padding:80px 0}
 }
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.scrollhint i{animation:none}.tab.on .bar{transition:none}}
 </style>
 </head>
 <body>
-<nav><div class="wrap">
+<nav id="nav"><div class="wrap">
   <a class="brand" href="#"><img src="/icon.svg" alt="">Tailtest</a>
-  <div class="links"><a href="#longtail">Long tail</a><a href="#demo">Demo</a><a href="#features">What it does</a><a href="#coingecko">CoinGecko API</a><a href="https://github.com/tuantqse90/tailtest">GitHub</a></div>
+  <div class="links"><a href="#story-start">Long tail</a><a href="#demo">Demo</a><a href="#features">What it does</a><a href="#coingecko">CoinGecko API</a><a href="https://github.com/tuantqse90/tailtest">GitHub</a></div>
   <a class="btn y" href="https://github.com/tuantqse90/tailtest/releases/tag/v0.1.0">Download</a>
 </div></nav>
 
-<header><div class="wrap">
-  <div class="kick">STRATEGY TESTER FOR THE SOLANA LONG TAIL · DATA BY COINGECKO</div>
-  <h1>A backtest on the pools still trading has already thrown away <em>the ones that died.</em></h1>
-  <p class="lede">Tailtest tests a strategy on every Solana pool born on one day, the dead ones too. It also backtests any pool CoinGecko lists, with Python bots, real pool fees and slippage from the pool's own depth.</p>
-  <div class="ctas">
-    <a class="btn y" href="https://github.com/tuantqse90/tailtest/releases/tag/v0.1.0"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Download for macOS</a>
-    <a class="btn g" href="#demo"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.2-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5Z"/></svg>Watch the demo</a>
-    <a class="btn g" href="https://github.com/tuantqse90/tailtest"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 .2a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.4 7.4 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.8-3.6 4 .3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 .2Z"/></svg>Source on GitHub</a>
-  </div>
-  <p class="note">macOS on Apple silicon, Python inside. Open source, Apache 2.0. The first time, right-click the app and choose Open: it is not signed with an Apple Developer ID.</p>
-  <div class="shot"><img src="/img/longtail.jpg" alt="The Long tail screen of Tailtest: survivors +116.7%, the whole day -57.5%" width="2880" height="1800"></div>
-</div></header>
-
-<section id="longtail"><div class="wrap">
-  <div class="kick">LONG TAIL · POOLS BORN ON 1 SEP 2026 · BUY AND HOLD 30 DAYS · $1,000 EACH</div>
-  <h2>Same day, same strategy, two answers.</h2>
-  <p class="sub">CoinGecko's megafilter lists every Solana pool created on a day, including the ones that are worth nothing now. Tailtest buys each one the same way and shows the result twice: on the pools a test on today's tokens would see, and on all of them.</p>
-
-  <div class="pair">
-    <div class="card">
-      <div class="lab">What a test on today's survivors shows</div>
-      <div class="big up">+116.7%</div>
-      <div class="what">8 pools still alive today</div>
-      <div class="figs"><div>Profit<b class="up">+$9,336</b></div><div>Put in<b>$8,000</b></div><div>Median pool<b class="dn">−15.2%</b></div><div>Pools in profit<b>3 of 8</b></div></div>
+<header class="hero">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="kick">Solana strategy tester · <b>data by CoinGecko</b></div>
+    <h1>Your backtest only saw the tokens that lived. <span>Tailtest keeps the ones that died.</span></h1>
+    <div class="versus">
+      <div><div class="lab">A backtest on today's survivors</div><div class="n up" data-count="116.7">+116.7%</div><div class="what">8 pools still alive today</div></div>
+      <div class="vs">VS</div>
+      <div><div class="lab">What the whole day really paid</div><div class="n dn" data-count="-57.5">−57.5%</div><div class="what">All 54 pools you could have bought</div></div>
     </div>
-    <div class="card">
-      <div class="lab">What the whole day really paid</div>
-      <div class="big dn">−57.5%</div>
-      <div class="what">All 54 pools that could be bought, 46 of them dead today</div>
-      <div class="figs"><div>Profit<b class="dn">−$31,054</b></div><div>Median pool<b class="dn">−97.5%</b></div><div>Lost 90%+<b>31 of 54</b></div><div>Could not be sold<b class="dn">−$27,136</b></div></div>
+    <div class="ctas">
+      <a class="btn y" href="https://github.com/tuantqse90/tailtest/releases/tag/v0.1.0"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Download for macOS</a>
+      <a class="btn g" href="#demo"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.2-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5Z"/></svg>Watch the demo</a>
+      <a class="btn g" href="https://github.com/tuantqse90/tailtest"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 .2a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.4 7.4 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.8-3.6 4 .3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 .2Z"/></svg>Source</a>
     </div>
+    <p class="note">Pools born on 1 Sep 2026, same buy-and-hold, $1,000 in each. macOS on Apple silicon, Python inside, open source. First launch: right-click the app and choose Open.</p>
   </div>
+  <div class="scrollhint">SCROLL<i></i></div>
+</header>
 
-  <div class="funnel">
-    <div class="card"><b>1,971</b><span>Solana pools born that day</span></div>
-    <div class="card"><b>1,224</b><span>traded $10,000 or more on day one</span></div>
-    <div class="card"><b>1,170</b><span>of those never traded again: nothing to buy at hour 24</span></div>
-    <div class="card"><b>54</b><span>could be bought, and were</span></div>
+<div class="story" id="story-start">
+  <div class="sticky"><canvas id="story" aria-label="One dot per Solana pool born on 1 Sep 2026, narrowed down to the 54 that could be bought, then their results"></canvas><div id="tip"></div></div>
+  <div class="steps wrap">
+    <div class="step"><div class="card"><div class="num">01 / BORN</div><h2><em>1,971</em> Solana pools were born on 1 September 2026.</h2><p>One dot each. CoinGecko's megafilter lists every pool created that day, including the ones worth nothing now.</p></div></div>
+    <div class="step"><div class="card"><div class="num">02 / BUSY</div><h2><em>1,224</em> traded $10,000 or more on their first day.</h2><p>Picked on what was known then: day-one volume only. No peeking at which ones survived.</p></div></div>
+    <div class="step"><div class="card"><div class="num">03 / BUYABLE</div><h2><em>1,170</em> of them never traded again.</h2><p>Nothing to buy at hour 24, so they are counted apart. That leaves <b style="color:var(--yel)">54</b> pools that could be bought, and were: $1,000 each.</p></div></div>
+    <div class="step"><div class="card"><div class="num">04 / 30 DAYS LATER</div><h2>Best to worst.</h2><p>Each bar is one pool's result after 30 days, fees and slippage paid. 31 of the 54 lost 90% or more. Point at a bar to see which pool.</p><div class="legend"><span><i style="background:var(--up)"></i>Alive today</span><span><i style="background:#5b6168"></i>Dead today</span></div></div></div>
+    <div class="step"><div class="card"><div class="num">05 / WHAT A BACKTEST SEES</div><h2>A test on today's tokens finds these 8.</h2><div class="big up" data-count="116.7">+116.7%</div><p>The dead pools are not in today's token lists, so a normal backtest never meets them.</p></div></div>
+    <div class="step"><div class="card"><div class="num">06 / WHAT THE DAY PAID</div><h2>All 54, the same rule.</h2><div class="big dn" data-count="-57.5">−57.5%</div><p>Median pool −97.5%. $27,136 could not be sold at all: the exit is capped by what each pool really traded in its last day.</p></div></div>
   </div>
-
-  <div class="card strip">
-    <div class="head"><b>Every pool bought, best to worst</b><span class="key"><i style="background:var(--up)"></i>Alive today</span><span class="key"><i style="background:var(--dim)"></i>Dead today</span><span id="tip">Point at a bar</span></div>
-    <svg id="bars" role="img" aria-label="54 bars, one per pool, return from +700% down to -100%"></svg>
-  </div>
-</div></section>
+</div>
 
 <section><div class="wrap">
-  <div class="kick">THE RULES THAT KEEP THE NUMBER HONEST</div>
-  <h2>A long tail test lies easily. These four rules stop it.</h2>
-  <p class="sub">The first run said the day returned six thousand times the money. One $15 swap had moved a dead pool's price 7.5 million times. Each rule below has its own test in the code.</p>
-  <div class="rules">
-    <div class="card"><div class="num">01</div><h3>A dust swap does not set a price</h3><p>An hour with less than $100 traded stands flat at the previous close. A pool cannot be marked up by one tiny trade nobody could have sold into.</p></div>
-    <div class="card"><div class="num">02</div><h3>You sell no more than the pool traded</h3><p>At the end the exit is capped by the pool's USD volume of its last 24 hours. The rest of the position is counted as stuck and worth nothing.</p></div>
-    <div class="card"><div class="num">03</div><h3>Picked on what was known then</h3><p>Pools are chosen by their first day's volume only. The buy is the close of the first hour from hour 24 on with $100 or more traded, never a price seen later.</p></div>
-    <div class="card"><div class="num">04</div><h3>Pools you could not buy are counted apart</h3><p>A pool that never traded after its first day had nothing to buy, so it is left out of both figures and shown on its own line instead.</p></div>
+  <div class="kick rv">The rules that keep the number honest</div>
+  <h2 class="t rv">The first run said the day made six thousand times the money.</h2>
+  <p class="sub rv">One $15 swap had moved a dead pool's price 7.5 million times. Four rules fixed it, and each one has its own test in the code.</p>
+  <div class="rules rv">
+    <div class="rule"><div class="idx">01</div><h3>A dust swap does not set a price</h3><p>An hour with less than $100 traded stands flat at the previous close.</p></div>
+    <div class="rule"><div class="idx">02</div><h3>You sell no more than the pool traded</h3><p>The exit is capped by the pool's volume of its last 24 hours. The rest counts as stuck, worth nothing.</p></div>
+    <div class="rule"><div class="idx">03</div><h3>Picked on what was known then</h3><p>Chosen by first-day volume. Bought at the first hour from hour 24 on with $100+ traded.</p></div>
+    <div class="rule"><div class="idx">04</div><h3>Unbuyable pools stand apart</h3><p>A pool that never traded after day one had nothing to buy. It is left out of both figures.</p></div>
   </div>
 </div></section>
 
 <section id="demo"><div class="wrap">
-  <div class="kick">DEMO · 2 MIN 38 S</div>
-  <h2>The whole app in under three minutes.</h2>
-  <p class="sub">Long tail, a pool search that keeps dead pools, hourly candles, a bot report priced at the pool's depth, the Solana perp venues, and your own CoinGecko key in Settings.</p>
-  <div class="video"><video src="/demo.mp4" poster="/img/poster.jpg" controls preload="none" playsinline width="1440" height="900"></video></div>
+  <div class="kick rv">Demo · 2 min 38 s</div>
+  <h2 class="t rv">The whole app in under three minutes.</h2>
+  <div class="frame video rv"><video id="vid" src="/demo.mp4" poster="/img/poster.jpg" preload="none" playsinline width="1440" height="900"></video><button class="play" id="play" aria-label="Play the demo"><span><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.2-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5Z"/></svg>Play the demo</span></button></div>
 </div></section>
 
 <section id="features"><div class="wrap">
-  <div class="kick">WHAT IT DOES</div>
-  <h2>A strategy tester built for pools, not only for majors.</h2>
-  <div class="feats">
-    <div class="feat"><img src="/img/solana-search.jpg" alt="Search for Solana pools" loading="eager"><div class="tx"><h3>Any Solana pool, dead ones included</h3><p>Search by token name, pair, token address or pool address. CoinGecko keeps pools after they die, so you can test the ones nobody talks about any more.</p></div></div>
-    <div class="feat"><img src="/img/solana-chart.jpg" alt="Hourly candles of a Solana pool" loading="eager"><div class="tx"><h3>Candles back to the pool's first hour</h3><p>1 minute to 1 day from CoinGecko's on-chain OHLCV. An hour with no trade is a flat bar, not a gap, so a 140-bar average still spans 140 hours.</p></div></div>
-    <div class="feat"><img src="/img/solana-report.jpg" alt="A bot report with pool-depth cost" loading="eager"><div class="tx"><h3>Slippage from the pool's own depth</h3><p>The report reads the pool's liquidity and fee from CoinGecko and prices your trade size on it: $10,000 in the $3.2M WIF/SOL pool moves it about 0.62%, in a $50k pool about 40%.</p></div></div>
-    <div class="feat"><img src="/img/code.jpg" alt="A Python bot in the code editor" loading="eager"><div class="tx"><h3>Bots are plain Python files</h3><p>140 indicators, stops, takes, fees, funding and leverage. Optimise the parameters, replay a test bar by bar, then paper trade the same file. On order book venues, True fill replays the bot's orders through Monte's order book simulator.</p></div></div>
-    <div class="feat"><img src="/img/longtail-pools.jpg" alt="Every pool of the day in one table" loading="eager"><div class="tx"><h3>Every pool of the day, one row each</h3><p>Day-one volume, liquidity today, alive or dead, worst drop and the result, for the pools bought or for all 1,224. Sort by result or by the busiest first day.</p></div></div>
-    <div class="feat"><img src="/img/perps.jpg" alt="Pacifica markets in Add data" loading="eager"><div class="tx"><h3>Solana perps too: Pacifica and Phoenix</h3><p>The market list comes from CoinGecko's derivatives data. Candles and hourly funding come from each venue, so a perp test pays the funding it would have paid.</p></div></div>
+  <div class="kick rv">What it does</div>
+  <h2 class="t rv">A strategy tester built for pools, not only for majors.</h2>
+  <div class="show rv">
+    <div class="tabs" id="tabs">
+      <button class="tab on"><i class="bar"></i><b>Long tail</b><small>Every pool born on a day, tested with any strategy, shown twice: survivors and the whole day.</small></button>
+      <button class="tab"><i class="bar"></i><b>Any pool, dead ones too</b><small>Search by token, pair or address. CoinGecko keeps pools after they die, so you can test them.</small></button>
+      <button class="tab"><i class="bar"></i><b>Candles to the first hour</b><small>1m to 1d from CoinGecko's on-chain OHLCV. An hour nobody traded is a flat bar, not a gap.</small></button>
+      <button class="tab"><i class="bar"></i><b>Slippage from pool depth</b><small>$10,000 in the $3.2M WIF/SOL pool moves it about 0.62%. In a $50k pool, about 40%. The report prices it in.</small></button>
+      <button class="tab"><i class="bar"></i><b>Bots in plain Python</b><small>140 indicators, stops, takes, fees, funding and leverage. Optimise, replay bar by bar, paper trade the same file.</small></button>
+      <button class="tab"><i class="bar"></i><b>Solana perps</b><small>Pacifica and Phoenix: the market list from CoinGecko, candles and hourly funding from each venue.</small></button>
+    </div>
+    <div class="stage"><div class="frame"><div class="chrome"><i></i><i></i><i></i><span id="cap">Tailtest · Long tail</span></div><div class="shots">
+      <img class="on" src="/img/longtail.jpg" alt="Long tail screen">
+      <img src="/img/solana-search.jpg" alt="Pool search">
+      <img src="/img/solana-chart.jpg" alt="Hourly candles of a pool">
+      <img src="/img/solana-report.jpg" alt="A report priced at the pool's depth">
+      <img src="/img/code.jpg" alt="A Python bot in the editor">
+      <img src="/img/perps.jpg" alt="Pacifica markets">
+    </div></div></div>
   </div>
 </div></section>
 
-<section><div class="wrap">
-  <div class="kick">A BOT</div>
-  <div class="two">
-    <div>
-      <h2>Ten lines, and the report tells you if you can trust it.</h2>
-      <p class="sub">Write the bot in the app's editor or in your own. The report checks it on days it never saw, against simply holding, and on enough trades to mean something.</p>
-    </div>
-<pre><span class="k">from</span> tailtest <span class="k">import</span> Bot, Param, ema, cross_up, cross_down
+<section><div class="wrap two">
+  <div>
+    <div class="kick rv">A bot</div>
+    <h2 class="t rv">Ten lines. The report tells you if you can trust it.</h2>
+    <p class="sub rv">It checks the bot on days it never saw, against simply holding, and on enough trades to mean something. On order book venues, True fill replays its orders through Monte's order book simulator.</p>
+  </div>
+<pre class="rv"><span class="k">from</span> tailtest <span class="k">import</span> Bot, Param, ema, cross_up, cross_down
 
 <span class="k">class</span> <span class="f">MaCross</span>(Bot):
     fast = Param(<span class="n">15</span>, <span class="n">5</span>, <span class="n">60</span>)
@@ -206,28 +245,27 @@ footer .r{margin-left:auto}
         <span class="k">if</span> cross_down(fast, slow):
             self.close()
             self.sell(self.cash, stop=self.stop, take=self.take)</pre>
-  </div>
 </div></section>
 
 <section id="coingecko"><div class="wrap">
-  <div class="kick">HOW THE COINGECKO API IS USED</div>
-  <h2>Every Solana number in the app comes from CoinGecko.</h2>
-  <p class="sub">Bring your own key in Settings. It stays on your Mac, in the app's data folder, and is sent to CoinGecko only. The app shows its last four characters, nothing more.</p>
-  <table>
-    <tr><th>Endpoint</th><th>What Tailtest does with it</th></tr>
-    <tr><td><code>/onchain/pools/megafilter</code></td><td>Long tail: every Solana pool created on one day, dead ones included, about 2,000 a day (paid key)</td></tr>
-    <tr><td><code>/onchain/networks/solana/pools/{address}/ohlcv/{minute,hour,day}</code></td><td>The candles, paged back to the pool's first day</td></tr>
-    <tr><td><code>/onchain/networks/solana/pools/{address}</code></td><td>When a pool was created, its liquidity and fee today: where a download starts and what a trade costs</td></tr>
-    <tr><td><code>/onchain/search/pools</code></td><td>The search box: token, pair, token address or pool address</td></tr>
-    <tr><td><code>/onchain/networks/solana/pools</code></td><td>The market list: the busiest Solana pools, one per pair</td></tr>
-    <tr><td><code>/derivatives/exchanges/{pacifica,phoenix}</code></td><td>The perpetuals of the two Solana perp venues, with price, funding, open interest and volume</td></tr>
-  </table>
+  <div class="kick rv">How the CoinGecko API is used</div>
+  <h2 class="t rv">Every Solana number in the app comes from CoinGecko.</h2>
+  <p class="sub rv">Bring your own key in Settings. It stays on your Mac and is sent to CoinGecko only; the app shows its last four characters.</p>
+  <div class="endpoints rv">
+    <div class="ep"><code>/onchain/pools/<em>megafilter</em></code><span>Long tail: every Solana pool created on one day, dead ones included, about 2,000 a day</span></div>
+    <div class="ep"><code>/onchain/networks/solana/pools/<em>{address}</em>/ohlcv/<em>{minute,hour,day}</em></code><span>The candles, paged back to the pool's first day</span></div>
+    <div class="ep"><code>/onchain/networks/solana/pools/<em>{address}</em></code><span>Creation time, liquidity and fee today: where a download starts and what a trade costs</span></div>
+    <div class="ep"><code>/onchain/search/pools</code><span>The search box: token, pair, token address or pool address</span></div>
+    <div class="ep"><code>/onchain/networks/solana/pools</code><span>The market list: the busiest Solana pools, one per pair</span></div>
+    <div class="ep"><code>/derivatives/exchanges/<em>{pacifica,phoenix}</em></code><span>The perpetuals of the two Solana perp venues, with funding, open interest and volume</span></div>
+  </div>
 </div></section>
 
 <section class="end"><div class="wrap">
-  <h2>Test the pools that died before you trust the ones that lived.</h2>
-  <p class="sub">Free and open source. Built for Long Tail, the CoinGecko API × Superteam hackathon on Solana.</p>
-  <div class="ctas">
+  <div class="kick rv">Free and open source · Apache 2.0</div>
+  <h2 class="t rv">Test the pools that died before you trust the ones that lived.</h2>
+  <p class="sub rv">Built for Long Tail, the CoinGecko API × Superteam hackathon on Solana.</p>
+  <div class="ctas rv">
     <a class="btn y" href="https://github.com/tuantqse90/tailtest/releases/tag/v0.1.0">Download for macOS</a>
     <a class="btn g" href="https://github.com/tuantqse90/tailtest">Read the code</a>
   </div>
@@ -241,34 +279,146 @@ footer .r{margin-left:auto}
 </div></footer>
 
 <script>
+// The 54 pools that could be bought on 1 Sep 2026, best to worst: [name, return, alive today]
 const P = [["WYNX/SOL · Pumpswap",7.0025,1],["RETARDIO/SOL · Pumpswap",4.1822,1],["KRABBY/SOL · Pumpswap",0.8573,1],["FLR/USDC · Raydium CLMM",-0.0154,1],["RED/SOL · Pumpswap",-0.1843,0],["GPRO/SOL · Raydium CLMM",-0.2205,0],["VIDAX/SOL · Raydium CLMM",-0.2667,0],["SHREK/SOL · Pumpswap",-0.2894,1],["FUKYEAH/SOL · Pumpswap",-0.5173,0],["MBS/SOL · Pumpswap",-0.53,0],["ARC/SOL · Pumpswap",-0.6429,0],["GPRO/SOL · Meteora",-0.6809,0],["SOLCAT/SOL · Pumpswap",-0.737,1],["GPRO/GPRO · Raydium CLMM",-0.7408,0],["NEHO/SOL · Pumpswap",-0.7925,0],["SNP500/SOL · Pumpswap",-0.8167,0],["WOJAK/SOL · Raydium Launchlab",-0.8243,0],["HYPE/USDC · Raydium CLMM",-0.8321,1],["NEAR/USDC · Raydium CLMM",-0.8322,1],["GAMESTONK/SOL · Pumpswap",-0.8431,0],["QCAT/SOL · Pumpswap",-0.8481,0],["MARKET/GPRO · Raydium CLMM",-0.8541,0],["MOBI/SOL · Pumpswap",-0.8759,0],["CHARLESTONAI/SOL · Pumpswap",-0.9261,0],["WOFI/SOL · Pumpswap",-0.9345,0],["VIDAX/SOL · Orca",-0.9659,0],["FINE/SOL · Pumpswap",-0.9722,0],["CTO/VIDAX · Raydium CLMM",-0.977,0],["DICKBUTT/SOL · Pumpswap",-0.9828,0],["NXTME/SOL · Pumpswap",-0.9969,0],["PIG/SOL · Pumpswap",-0.9979,0],["TESTICLES/SOL · Pumpswap",-0.9994,0],["GTA/SOL · Pumpswap",-0.9995,0],["KICK/SOL · Pump Fun",-0.9995,0],["ADDOG/SOL · Pumpswap",-0.9996,0],["LOM/SOL · Pumpswap",-1.0,0],["LITTLE/SOL · Pumpswap",-1.0,0],["10KK/SOL · Pumpswap",-1.0,0],["GPRO/SOL · Pumpswap",-1.0,0],["SNP500/SOL · Pumpswap",-1.0,0],["MEBBI/SOL · Pumpswap",-1.0,0],["ASSDAQ/SOL · Pumpswap",-1.0,0],["WOFI/SOL · Pumpswap",-1.0,0],["RST/USDC · Pumpswap",-1.0,0],["RUBERT/SOL · Pumpswap",-1.0,0],["MAME/SOL · Pumpswap",-1.0,0],["QCAT/SOL · Pumpswap",-1.0,0],["BITCOIN/SOL · Pump Fun",-1.0,0],["TED/SOL · Pump Fun",-1.0,0],["NUDES/SOL · Pumpswap",-1.0,0],["JEET/SOL · Pump Fun",-1.0,0],["INSANE/SOL · Pumpswap",-1.0,0],["STAY/SOL · Pump Fun",-1.0,0],["SPACEX/SOL · Pumpswap",-1.0,0]];
-const svg = document.getElementById('bars'), tip = document.getElementById('tip');
-const NS = 'http://www.w3.org/2000/svg';
-function pct(r){ return (r >= 0 ? '+' : '−') + Math.abs(r * 100).toFixed(1) + '%'; }
-function draw(){
-  const W = svg.clientWidth, H = svg.clientHeight; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = '';
-  const hi = Math.max(...P.map(p => p[1])), lo = -1, pad = 18;
-  // a square-root scale, so a +700% pool and a -100% pool both stay readable
-  const f = v => Math.sign(v) * Math.sqrt(Math.abs(v));
-  const top = f(hi), bot = f(lo), y = v => pad + (top - f(v)) / (top - bot) * (H - pad * 2);
-  const z = y(0), gap = 2, bw = (W - gap * (P.length - 1)) / P.length;
-  const base = document.createElementNS(NS, 'line'); base.setAttribute('x1', 0); base.setAttribute('x2', W); base.setAttribute('y1', z); base.setAttribute('y2', z); base.setAttribute('stroke', '#2c3136'); svg.appendChild(base);
-  P.forEach((p, i) => {
-    const x = i * (bw + gap), y1 = y(p[1]), h = Math.max(2, Math.abs(y1 - z));
-    const r = document.createElementNS(NS, 'rect');
-    r.setAttribute('x', x); r.setAttribute('width', Math.max(1, bw)); r.setAttribute('rx', Math.min(3, bw / 3));
-    r.setAttribute('y', p[1] >= 0 ? z - h : z); r.setAttribute('height', h);
-    r.setAttribute('fill', p[2] ? '#3d9fff' : '#4a5057');
-    const hit = document.createElementNS(NS, 'rect');
-    hit.setAttribute('x', x - gap / 2); hit.setAttribute('width', bw + gap); hit.setAttribute('y', 0); hit.setAttribute('height', H); hit.setAttribute('fill', 'transparent');
-    hit.addEventListener('mouseenter', () => { r.setAttribute('fill', p[2] ? '#6fb7ff' : '#8b929a'); tip.textContent = `${p[0]} · ${p[2] ? 'alive' : 'dead'} · ${pct(p[1])}`; });
-    hit.addEventListener('mouseleave', () => { r.setAttribute('fill', p[2] ? '#3d9fff' : '#4a5057'); tip.textContent = 'Point at a bar'; });
-    svg.appendChild(r); svg.appendChild(hit);
-  });
-  const lab = (t, yy, anchor, xx) => { const e = document.createElementNS(NS, 'text'); e.textContent = t; e.setAttribute('x', xx); e.setAttribute('y', yy); e.setAttribute('text-anchor', anchor); e.setAttribute('fill', '#8b929a'); e.setAttribute('font-size', 12); e.setAttribute('font-family', 'ui-monospace, SF Mono, Menlo, monospace'); svg.appendChild(e); };
-  lab('Best ' + pct(hi), 13, 'start', 0); lab('Worst −100%', H - 3, 'end', W);
+const N_QUIET = 747, N_NEVER = 1170, N_BUY = P.length, N = N_QUIET + N_NEVER + N_BUY;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const nav = document.getElementById('nav');
+addEventListener('scroll', () => nav.classList.toggle('on', scrollY > 20), { passive: true });
+
+function countUp(el) {
+  if (el.dataset.done) return; el.dataset.done = 1;
+  const to = +el.dataset.count, t0 = performance.now(), D = still ? 0 : 1300;
+  const fmt = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1) + '%';
+  const tick = t => { const k = D ? Math.min(1, (t - t0) / D) : 1, e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
 }
-draw(); addEventListener('resize', draw);
+document.querySelectorAll('.versus [data-count]').forEach(countUp);
+
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll('.rv').forEach(e => io.observe(e));
+
+// a seeded shuffle, so the dots land in the same places on every visit
+let seed = 20260901; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+// kind 0: quiet on day one, 1: never traded again, 2: bought (k = its rank, best first)
+const items = [];
+for (let i = 0; i < N_QUIET; i++) items.push({ kind: 0 });
+for (let i = 0; i < N_NEVER; i++) items.push({ kind: 1 });
+P.forEach((p, k) => items.push({ kind: 2, k, name: p[0], ret: p[1], alive: !!p[2] }));
+for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
+items.forEach(it => { it.ph = rnd(); it.fx = rnd(); it.fy = rnd(); });
+
+// hero: the same 1,971 pools sinking slowly; the 8 still alive are blue and stay up
+(function field() {
+  const c = document.getElementById('field'), g = c.getContext('2d');
+  let W, H;
+  function size() { const d = devicePixelRatio || 1; W = c.clientWidth; H = c.clientHeight; c.width = W * d; c.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); }
+  size(); addEventListener('resize', size);
+  let waiting = false;
+  function frame(t) {
+    g.clearRect(0, 0, W, H);
+    for (const it of items) {
+      const a = it.kind === 2 && it.alive, x = it.fx * W;
+      const y = a ? it.fy * H * .5 + Math.sin(t / 1400 + it.ph * 6) * 6 : ((it.fy * H + (still ? 0 : t * .012 * (.4 + it.ph))) % H);
+      g.fillStyle = a ? '#3d9fff' : it.kind === 2 ? 'rgba(139,146,154,.55)' : 'rgba(139,146,154,.18)';
+      const s = a ? 4 : 2; g.fillRect(x, y, s, s);
+    }
+    if (!still && scrollY < innerHeight * 1.2) requestAnimationFrame(frame); else waiting = true;
+  }
+  requestAnimationFrame(frame);
+  addEventListener('scroll', () => { if (waiting && scrollY < innerHeight * 1.2 && !still) { waiting = false; requestAnimationFrame(frame); } }, { passive: true });
+})();
+
+// the story: one canvas, six states; scrolling moves between them
+const cv = document.getElementById('story'), g = cv.getContext('2d'), tip = document.getElementById('tip');
+const steps = [...document.querySelectorAll('.step')];
+let W, H, R, grid = [], bars = [];
+const mob = () => innerWidth <= 900;
+function layout() {
+  const d = devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+  if (mob()) R = { x: 16, y: 80, w: W - 32, h: H * .42 };
+  else { const x = Math.max(W * .44, (W - 1240) / 2 + 520); R = { x, y: 110, w: Math.min(W - x - 40, 860), h: H - 220 }; }
+  const cols = Math.ceil(Math.sqrt(N * R.w / R.h)), rows = Math.ceil(N / cols), cell = Math.min(R.w / cols, R.h / rows);
+  const ox = R.x + (R.w - cols * cell) / 2, oy = R.y + (R.h - rows * cell) / 2;
+  grid = items.map((_, i) => ({ x: ox + (i % cols) * cell + cell / 2, y: oy + Math.floor(i / cols) * cell + cell / 2, s: Math.max(2, cell * .62) }));
+  const gap = mob() ? 2 : 4, bw = (R.w - gap * (N_BUY - 1)) / N_BUY;
+  const f = v => Math.sign(v) * Math.sqrt(Math.abs(v)), top = f(P[0][1]), bot = f(-1);
+  const y = v => R.y + 22 + (top - f(v)) / (top - bot) * (R.h - 44);
+  R.zero = y(0); R.top = y(P[0][1]); R.bot = y(-1);
+  bars = P.map((p, k) => { const y1 = y(p[1]), h = Math.max(2, Math.abs(y1 - R.zero)); return { x: R.x + k * (bw + gap), y: p[1] >= 0 ? R.zero - h : R.zero, w: bw, h }; });
+}
+const INK = [246, 247, 248], LOW = [139, 146, 154], YEL = [255, 208, 46], BLUE = [61, 159, 255], GREY = [91, 97, 104];
+// what one pool looks like in state s: a rounded rect, a colour, an alpha
+function look(it, i, s) {
+  const gd = grid[i], dot = { x: gd.x - gd.s / 2, y: gd.y - gd.s / 2, w: gd.s, h: gd.s, r: gd.s / 2 };
+  if (it.kind === 0) return { ...dot, c: s === 0 ? INK : LOW, a: s === 0 ? .85 : s === 1 ? .1 : s === 2 ? .05 : 0 };
+  if (it.kind === 1) return { ...dot, c: s <= 1 ? INK : LOW, a: s <= 1 ? .85 : s === 2 ? .14 : 0 };
+  if (s <= 1) return { ...dot, c: INK, a: .85 };
+  if (s === 2) { const z = gd.s * 1.9; return { x: gd.x - z / 2, y: gd.y - z / 2, w: z, h: z, r: z / 2, c: YEL, a: 1 }; }
+  const b = bars[it.k];
+  return { x: b.x, y: b.y, w: b.w, h: b.h, r: Math.min(4, b.w / 2), c: it.alive ? BLUE : GREY, a: s === 4 && !it.alive ? .12 : 1 };
+}
+const lerp = (a, b, t) => a + (b - a) * t, ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+let pr = 0, shown = -1, hover = -1;
+function progress() {
+  const b0 = steps[0].getBoundingClientRect(), hgt = b0.height;
+  return Math.max(0, Math.min(steps.length - 1, (innerHeight / 2 - (b0.top + hgt / 2)) / hgt));
+}
+function draw() {
+  const a = Math.floor(pr), t = ease(Math.min(1, (pr - a) * 1.6)), b = Math.min(steps.length - 1, a + 1);
+  g.clearRect(0, 0, W, H);
+  const ax = pr < 2.4 ? 0 : Math.min(1, (pr - 2.4) / .6);
+  if (ax > 0) {
+    g.globalAlpha = ax; g.strokeStyle = '#2c3136'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(R.x, Math.round(R.zero) + .5); g.lineTo(R.x + R.w, Math.round(R.zero) + .5); g.stroke();
+    g.setLineDash([2, 4]); g.beginPath(); g.moveTo(R.x, Math.round(R.bot) + .5); g.lineTo(R.x + R.w, Math.round(R.bot) + .5); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#8b929a'; g.font = '500 12px ui-monospace, SF Mono, Menlo, monospace'; g.textAlign = 'right';
+    g.fillText('+700%', R.x + R.w, R.top - 8); g.fillText('0%', R.x + R.w, R.zero - 6); g.fillText('−100%: money gone', R.x + R.w, R.bot + 18);
+    g.globalAlpha = 1;
+  }
+  items.forEach((it, i) => {
+    const A = look(it, i, a), B = look(it, i, b), al = lerp(A.a, B.a, t);
+    if (al <= .01) return;
+    const hov = it.kind === 2 && it.k === hover && pr >= 2.6;
+    g.globalAlpha = hov ? 1 : al;
+    g.fillStyle = hov ? '#ffd02e' : `rgb(${A.c.map((v, j) => Math.round(lerp(v, B.c[j], t)))})`;
+    const x = lerp(A.x, B.x, t), y = lerp(A.y, B.y, t), w = lerp(A.w, B.w, t), h = lerp(A.h, B.h, t), r = Math.min(lerp(A.r, B.r, t), w / 2, h / 2);
+    if (w < 3.5 && h < 3.5) g.fillRect(x, y, w, h); else { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); }
+  });
+  g.globalAlpha = 1;
+}
+let queued = false;
+function update() {
+  queued = false; pr = progress(); draw();
+  const on = Math.round(pr);
+  if (on !== shown) { shown = on; steps.forEach((s, i) => s.classList.toggle('on', i === on)); const big = steps[on].querySelector('[data-count]'); if (big) countUp(big); }
+}
+const ask = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+layout(); update();
+addEventListener('scroll', ask, { passive: true });
+addEventListener('resize', () => { layout(); ask(); });
+cv.addEventListener('mousemove', e => {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let k = -1; if (pr >= 2.6 && y > R.y - 20 && y < R.bot + 30) k = Math.floor((x - R.x) / (R.w / N_BUY)); if (k < 0 || k >= N_BUY) k = -1;
+  if (k !== hover) { hover = k; draw(); }
+  if (k >= 0) { const p = P[k]; tip.textContent = `${p[0]}  ·  ${p[2] ? 'alive' : 'dead'}  ·  ${(p[1] >= 0 ? '+' : '−') + Math.abs(p[1] * 100).toFixed(1)}%`; tip.style.opacity = 1; tip.style.left = Math.max(10, Math.min(x + 14, W - tip.offsetWidth - 10)) + 'px'; tip.style.top = (y - 44) + 'px'; }
+  else tip.style.opacity = 0;
+});
+cv.addEventListener('mouseleave', () => { hover = -1; tip.style.opacity = 0; draw(); });
+
+document.getElementById('play').addEventListener('click', e => { const v = document.getElementById('vid'); v.controls = true; v.play(); e.currentTarget.remove(); });
+
+// feature tabs move on by themselves until someone clicks one
+const tabs = [...document.querySelectorAll('.tab')], shots = [...document.querySelectorAll('.shots img')], cap = document.getElementById('cap');
+let cur = 0, auto = !still, timer = null;
+function pick(i) {
+  cur = i; tabs.forEach(t => t.classList.remove('on')); void tabs[i].offsetWidth; tabs[i].classList.add('on'); shots.forEach((s, j) => s.classList.toggle('on', j === i));
+  cap.textContent = 'Tailtest · ' + tabs[i].querySelector('b').textContent;
+  clearTimeout(timer); if (auto) timer = setTimeout(() => pick((cur + 1) % tabs.length), 7000);
+}
+tabs.forEach((t, i) => t.addEventListener('click', () => { auto = false; tabs.forEach(x => x.querySelector('.bar').style.transition = 'none'); pick(i); }));
+new IntersectionObserver(es => { if (es[0].isIntersecting && auto && timer === null) pick(0); }, { threshold: .3 }).observe(document.getElementById('tabs'));
 </script>
 </body>
 </html>
