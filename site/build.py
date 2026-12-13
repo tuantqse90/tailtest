@@ -11,7 +11,8 @@ for r in run["rows"]:
     else:
         never.append(pair)
 bought.sort(key=lambda b: -b[4])
-data = {"bought": bought, "never": never, "born": run["born"], "picked": run["picked"], "days": run["days"]}
+sums = {k: {f: run[k][f] for f in ("net", "ret", "median", "won", "wiped", "stuck", "n")} for k in ("alive", "all")}
+data = {"bought": bought, "never": never, "born": run["born"], "picked": run["picked"], "days": run["days"], "sums": sums}
 page = (here / "src/page.html").read_text().replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
 (here / "public/index.html").write_text(page)
 print(len(bought), "bought,", len(never), "never traded again,", len(page) // 1024, "KB")
